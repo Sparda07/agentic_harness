@@ -1,0 +1,35 @@
+flowchart TB
+    %% Agent core: tool registry, models, context, guardrails and management. Explained in docs/architecture/agent-core.md
+    mgmt["Management Console<br/>jobs · tools · models · rules · usage · traces"]
+    orch["Orchestrator<br/>recipe → task graph"]
+    worker["Job Worker<br/>runs each task"]
+    db[("SQLite<br/>tasks · settings · traces<br/>guardrail decisions")]
+    reg["Tool Registry<br/>name · schemas · lane<br/>policy · adapters"]
+    guard["Guardrail Engine<br/>input · plan · tool · output"]
+    ctx["Context Manager<br/>prompt within a token budget"]
+    adapters["Tool adapters<br/>Image Provider Router · Template Renderer<br/>Pillow · FFmpeg · QC Engine"]
+    gw["Model Gateway<br/>role → model · parameters · health"]
+    eng["Local model engines<br/>Ollama · Piper"]
+
+    mgmt <-- "settings · status · traces" --> db
+    orch -- "task graph" --> db
+    orch -- "only registered tools" --> reg
+    worker <-- "claim task · write trace" --> db
+    worker -- "1 · look up tool" --> reg
+    worker -- "2 · check before and after" --> guard
+    worker -- "3a · LLM task" --> ctx
+    worker -- "3b · other tasks" --> adapters
+    ctx -- "prompt" --> gw
+    gw --> eng
+
+    classDef fe fill:#E3F2FD,stroke:#1565C0,color:#0D47A1
+    classDef be fill:#EDE7F6,stroke:#5E35B1,color:#311B92
+    classDef ailocal fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef proc fill:#E0F7FA,stroke:#00838F,color:#004D40
+    classDef store fill:#ECEFF1,stroke:#455A64,color:#263238
+
+    class mgmt fe
+    class orch,worker,reg,guard,ctx,gw be
+    class eng ailocal
+    class adapters proc
+    class db store

@@ -1,0 +1,17 @@
+[project]
+name = "harness"
+version = "0.1.0"
+description = "Local AI content generation harness (image milestone)"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi", "uvicorn[standard]", "pydantic>=2", "httpx", "pyyaml", "pillow",
+  "playwright", "keyring", "tokenizers", "python-multipart",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = ["edge: needs the installed Microsoft Edge"]

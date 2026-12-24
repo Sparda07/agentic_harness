@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-bangla), "Nirmala UI", system-ui, sans-serif;
+  --color-ink: #1b1f3b;
+  --color-muted: #5d6385;
+  --color-line: #e3e5f0;
+  --color-paper: #f6f7fb;
+  --color-brand: #3b3f9f;
+  --color-brand-soft: #eceefe;
+}
+
+html, body { background: var(--color-paper); color: var(--color-ink); }
+body { font-family: var(--font-sans); }
+
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
+.btn-primary { @apply bg-brand text-white hover:bg-[#2f3388]; }
+.btn-ghost { @apply border border-line bg-white text-ink hover:bg-brand-soft; }
+.btn-danger { @apply border border-red-200 bg-white text-red-700 hover:bg-red-50; }
+.btn-success { @apply bg-emerald-600 text-white hover:bg-emerald-700; }
+.card { @apply rounded-2xl border border-line bg-white p-5 shadow-sm; }
+.input { @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft; }
+.label { @apply mb-1 block text-sm font-semibold text-ink; }
+.hint { @apply mt-1 text-xs text-muted; }
+.field-error { @apply mt-1 text-xs font-medium text-red-600; }
+.mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }

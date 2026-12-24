@@ -1,0 +1,49 @@
+flowchart LR
+    %% Quality control stage. Explained in docs/workflows/quality-control-workflow.md
+    input["Generated deliverable"]
+
+    subgraph AUTO["Automated · blocking"]
+        a1["File integrity<br/>decodes · not empty"]
+        a2["Image size and aspect"]
+        a3["Video 20 s ± 0.1<br/>1080×1920 · 30 fps"]
+        a4["Audio stream present<br/>no long silence"]
+        a5["Logo present<br/>in its template slot"]
+        a6["Text fits<br/>no overflow · platform limits"]
+    end
+
+    subgraph WARN["Automated · warning"]
+        w1["Brand palette distance"]
+        w2["Subtitle cue vs voice timing"]
+        w3["Loudness near target"]
+        w4["Banned words and claims"]
+        w5["Blank or black frames"]
+    end
+
+    subgraph HUMAN["Human review · required"]
+        h1["Bangla and English<br/>spelling and tone"]
+        h2["Facts: prices, dates, offers"]
+        h3["Picture quality<br/>AI artifacts"]
+        h4["Music and image rights"]
+    end
+
+    regen["Auto-regenerate failed part<br/>max 2, then checked again"]
+    decision{"Approve?"}
+
+    input --> AUTO
+    AUTO -- "any fail" --> regen
+    AUTO -- "all pass" --> WARN
+    WARN -- "warnings shown, not blocking" --> HUMAN
+    HUMAN --> decision
+
+    classDef proc fill:#E0F7FA,stroke:#00838F,color:#004D40
+    classDef human fill:#FCE4EC,stroke:#AD1457,color:#880E4F
+    classDef fail fill:#FFEBEE,stroke:#C62828,color:#B71C1C
+    classDef warn fill:#FFF8E1,stroke:#F9A825,color:#5D4037
+
+    class input,a1,a2,a3,a4,a5,a6 proc
+    class w1,w2,w3,w4,w5 warn
+    class h1,h2,h3,h4,decision human
+    class regen fail
+    style AUTO fill:#F3FCFD,stroke:#00838F
+    style WARN fill:#FFFDF5,stroke:#F9A825
+    style HUMAN fill:#FFF7FA,stroke:#AD1457

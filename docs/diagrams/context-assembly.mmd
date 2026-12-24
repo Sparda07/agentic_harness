@@ -1,0 +1,40 @@
+flowchart TB
+    %% How the Context Manager assembles one LLM prompt within its token budget. Explained in docs/architecture/agent-core.md
+    subgraph KEEP["Always kept"]
+        sys["System prompt + JSON schema<br/>versioned · about 500 tokens"]
+        brief["Brief core fields + locked text<br/>about 300 tokens"]
+        rules["Brand rules: banned words,<br/>claims, required lines · about 150"]
+        task["Task slice: chosen concept,<br/>this deliverable only · about 300"]
+    end
+
+    subgraph TRIM["Trimmed when over budget"]
+        ex["1st · 2–3 approved examples<br/>about 350 tokens"]
+        fb["2nd · reviewer feedback notes<br/>about 100 tokens"]
+        voice["3rd · brand voice detail<br/>about 300 → one line"]
+    end
+
+    count{"Count tokens<br/>Qwen3 tokenizer<br/>2,500 or fewer?"}
+    cut["Trim the next part<br/>1st, then 2nd, then 3rd"]
+    send["Model Gateway<br/>Ollama · 8k context"]
+    save[("prompt.json saved with the task<br/>hash · template version · token counts")]
+
+    sys ~~~ brief ~~~ rules ~~~ task
+    ex ~~~ fb ~~~ voice
+    KEEP --> count
+    TRIM --> count
+    count -- "no" --> cut
+    cut --> count
+    count -- "yes" --> send
+    send --> save
+
+    classDef be fill:#EDE7F6,stroke:#5E35B1,color:#311B92
+    classDef ailocal fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef store fill:#ECEFF1,stroke:#455A64,color:#263238
+    classDef warn fill:#FFF8E1,stroke:#F9A825,color:#5D4037
+
+    class sys,brief,rules,task,count be
+    class ex,fb,voice,cut warn
+    class send ailocal
+    class save store
+    style KEEP fill:#FAF8FF,stroke:#5E35B1
+    style TRIM fill:#FFFDF5,stroke:#F9A825

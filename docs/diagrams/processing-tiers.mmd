@@ -1,0 +1,37 @@
+flowchart LR
+    %% Which capability runs where, and the optional upgrade for each. Explained in docs/architecture/system-overview.md
+    subgraph LOCAL["Completely local · free · always available"]
+        text["Copy, captions, scripts<br/>Ollama · Qwen3 4B"]
+        voice["Voiceover<br/>Piper TTS"]
+        layout["Layouts and typography<br/>Template Renderer"]
+        video["Reel assembly<br/>FFmpeg"]
+        backup["Backup visuals<br/>templates · uploads · local CPU model"]
+    end
+
+    subgraph FREE["Free hosted · daily or monthly limits"]
+        img["AI scene images<br/>Cloudflare Workers AI · Hugging Face"]
+    end
+
+    subgraph PAID["Optional paid upgrades · off by default"]
+        pimg["Higher-quality image models"]
+        pvid["AI-generated video clips"]
+        pvoice["Premium Bangla voices"]
+        pgpu["Rented GPU running ComfyUI"]
+    end
+
+    img -. "quota used or offline" .-> backup
+    img -. "upgrade" .-> pimg
+    video -. "upgrade" .-> pvid
+    voice -. "upgrade" .-> pvoice
+    backup -. "upgrade" .-> pgpu
+
+    classDef ailocal fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef hosted fill:#FFF3E0,stroke:#E65100,color:#BF360C,stroke-dasharray:5 5
+    classDef paid fill:#FBE9E7,stroke:#BF360C,color:#3E2723,stroke-dasharray:2 3
+
+    class text,voice,layout,video,backup ailocal
+    class img hosted
+    class pimg,pvid,pvoice,pgpu paid
+    style LOCAL fill:#F5FBF5,stroke:#2E7D32
+    style FREE fill:#FFFBF5,stroke:#E65100,stroke-dasharray:6 4
+    style PAID fill:#FFF8F6,stroke:#BF360C,stroke-dasharray:2 3

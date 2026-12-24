@@ -1,0 +1,41 @@
+sequenceDiagram
+    %% AI model and service interaction for one campaign. Explained in docs/architecture/component-interaction.md
+    autonumber
+    actor U as Content team
+    participant S as Content Studio
+    participant A as API Server
+    participant Q as Job Queue (SQLite)
+    participant W as Job Worker
+    participant O as Ollama (Qwen3 4B)
+    participant I as Image Provider Router
+    participant P as Piper TTS
+    participant F as FFmpeg
+    participant C as QC Engine
+
+    U->>S: Submit campaign brief
+    S->>A: POST /campaigns/{id}/jobs with Idempotency-Key
+    A->>Q: Insert job and plan task
+    A-->>S: 202 Accepted with job_id
+    S->>A: Open SSE stream for job events
+    W->>Q: Claim plan task with lease
+    W->>O: Chat request with JSON schema and BrandContextPack
+    O-->>W: ContentPlan JSON
+    W->>W: Validate schema and brand rules
+    W->>Q: Insert image, reel and text tasks
+    W->>I: Request scene backgrounds
+    alt Hosted provider available
+        I-->>W: Generated images
+    else Quota used or provider error
+        I-->>W: Local or template fallback images
+    end
+    W->>P: Synthesize one voice line per scene
+    P-->>W: WAV files
+    W->>F: Compose reel from scenes, voice, music, subtitles
+    F-->>W: MP4 file
+    W->>C: Run automated checks
+    C-->>W: QC report
+    W->>Q: Mark tasks succeeded
+    A-->>S: Progress and preview events
+    U->>S: Review and approve
+    S->>A: POST /deliverables/{id}/approve
+    A->>A: Copy files to Asset Library

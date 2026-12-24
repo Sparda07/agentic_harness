@@ -1,0 +1,23 @@
+stateDiagram-v2
+    %% Lifecycle of one background task. Explained in docs/workflows/error-handling-workflow.md
+    [*] --> Waiting : task created
+    Waiting --> Queued : dependencies done
+    Queued --> Running : worker claims lease
+    Queued --> Cancelled : user cancels
+    Running --> Succeeded : output saved and verified
+    Running --> RetryWait : transient error, attempts left
+    RetryWait --> Queued : backoff elapsed
+    Running --> Queued : lease expired, worker lost
+    Running --> Failed : permanent error or no fallback left
+    Running --> Cancelling : user cancels
+    Cancelling --> Cancelled : process stopped, temp files removed
+    Failed --> Queued : manual retry from Studio
+    Succeeded --> [*]
+    Cancelled --> [*]
+    Failed --> [*]
+
+    note right of Running
+        Tries providers in fallback order
+        Renews its lease every 15 s
+        Checks the cancel flag between steps
+    end note

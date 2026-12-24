@@ -1,0 +1,19 @@
+# Platform limits and sizes. Platforms change these; check their current guidance.
+platforms:
+  instagram:
+    caption_max: 2200
+    hashtags_max: 30
+    sizes: ["1080x1350", "1080x1080"]
+  facebook:
+    caption_max: 63206
+    hashtags_max: 30
+    sizes: ["1080x1350", "1080x1080"]
+  linkedin:
+    caption_max: 3000
+    hashtags_max: 30
+    sizes: ["1200x1200"]
+
+# Safe zones in pixels: text and logos stay inside these margins.
+safe_zones:
+  default: {top: 64, right: 64, bottom: 64, left: 64}
+  "1080x1920": {top: 250, right: 64, bottom: 340, left: 64}

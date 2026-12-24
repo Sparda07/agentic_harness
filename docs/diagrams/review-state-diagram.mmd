@@ -1,0 +1,14 @@
+stateDiagram-v2
+    %% Lifecycle of one deliverable from generation to the Asset Library. Explained in docs/workflows/quality-control-workflow.md
+    [*] --> Generating
+    Generating --> QCFailed : blocking check failed
+    QCFailed --> Generating : auto-regenerate, max 2
+    QCFailed --> PendingReview : attempts used up, flagged
+    Generating --> PendingReview : QC passed
+    PendingReview --> Editing : user edits text or layout
+    Editing --> Generating : re-render affected parts
+    PendingReview --> Generating : user asks to regenerate
+    PendingReview --> Approved : user approves
+    PendingReview --> Rejected : user rejects
+    Approved --> [*] : copied to Asset Library
+    Rejected --> [*]

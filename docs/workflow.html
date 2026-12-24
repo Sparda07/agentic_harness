@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>কন্টেন্ট হারনেস ওয়ার্কফ্লো</title>
+<meta name="claude:search" content="একটি AI কন্টেন্ট হারনেসের ইন্টারঅ্যাকটিভ ওয়ার্কফ্লো ডায়াগ্রাম: ব্রিফ, ব্র্যান্ড কনটেক্সট, কন্টেন্ট প্ল্যান, অর্কেস্ট্রেটর, ছবি, রিল ও টেক্সট শাখা, কোয়ালিটি চেক আর রিভিউ, আর পেছনের এজেন্ট কোর: টুল রেজিস্ট্রি, মডেল গেটওয়ে, কনটেক্সট ম্যানেজার, গার্ডরেইল ও ম্যানেজমেন্ট কনসোল। বাক্সে ক্লিক করলে বিস্তারিত দেখায়, আর বোতাম দিয়ে দেখা যায় কোনো সার্ভিস বন্ধ হলে কোন বিকল্প পথে কাজ চলে। ২০ সেকেন্ডের রিলের টাইমলাইনও আছে। Interactive pipeline flowchart for a local AI image and video content generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@600;800&family=Hind+Siliguri:wght@400;600&family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--ink:light-dark(#1a1817,#f4e8e2);--mute:light-dark(#5b524e,#b9aaa3);--teal:light-dark(#0d7680,#5cc0c8);--claret:light-dark(#990f3d,#ec6f93);--panel:light-dark(#fff6f2,#2a1f1b);--tbg:light-dark(#d3ecec,#17313a);--cbg:light-dark(#f7d0da,#451b28);--col:light-dark(#fff0eb,#231a17);--store:light-dark(#ece4e0,#2f2622);--rule:light-dark(#1a181733,#f4e8e233)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Libre Franklin","Hind Siliguri",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Libre Franklin","Anek Bangla",sans-serif;font-weight:800;line-height:1.15;margin:0}
+h1{font-size:clamp(32px,5vw,48px);max-width:20em}
+h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:14px}
+h3{font-size:21px;margin-bottom:8px}
+p{margin:0}
+.band{padding-block:clamp(26px,4vw,52px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.in{max-width:1320px;margin:0 auto}
+.lead{max-width:70ch;margin-top:14px;font-size:18px}
+.alt{background:var(--panel)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:22px 0 10px}
+.bar span{font-weight:600;margin-right:4px}
+button{font:600 15px "Libre Franklin","Hind Siliguri",sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,.n:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.note{min-height:calc(3.4em + 20px);padding:10px 14px;border-radius:8px;background:var(--panel);max-width:90ch}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;align-items:start;margin-top:16px}
+@media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}}
+.wrap{overflow-x:auto}
+#flow{display:block;width:100%;min-width:820px;height:auto;color:var(--ink)}
+.hint{margin-top:8px;font-size:15px;color:var(--mute)}
+aside{background:var(--panel);border-radius:10px;padding:20px}
+aside .where{font-size:14px;color:var(--mute);margin-bottom:4px}
+aside dl{margin:14px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px}
+aside dt{font-weight:600;font-size:15px}
+aside dd{margin:0;font-size:15px}
+svg text{font-family:"Hind Siliguri","Libre Franklin",sans-serif;font-size:12.5px;fill:var(--ink)}
+svg .t{font-family:"Anek Bangla","Libre Franklin",sans-serif;font-weight:800;font-size:15px}
+svg .s{fill:var(--mute)}
+svg .h{font-family:"Anek Bangla","Libre Franklin",sans-serif;font-weight:800;font-size:15px}
+svg .al{font-size:11.5px;fill:var(--mute)}
+svg .alt{display:none;fill:var(--claret);font-weight:600}
+svg .col{fill:var(--col);stroke:var(--rule)}
+svg .n{cursor:pointer}
+svg .n rect,svg .p rect{fill:var(--panel);stroke:var(--ink);stroke-width:1.2}
+svg .n.ai>rect{fill:var(--tbg);stroke:var(--teal);stroke-width:2}
+svg .n.hu>rect{fill:var(--cbg);stroke:var(--claret);stroke-width:2}
+svg .n.st>rect{fill:var(--store)}
+svg .coreband{fill:none;stroke:var(--rule);stroke-dasharray:4 4}
+svg .tc{font-family:"Anek Bangla","Libre Franklin",sans-serif;font-weight:800;font-size:13.5px}
+svg .p.cl rect{stroke:var(--claret);stroke-dasharray:5 4}
+svg .p.lo rect{fill:var(--tbg);stroke:var(--teal)}
+svg .p .x{display:none;stroke:var(--claret);stroke-width:2}
+svg .p.off{opacity:.4}
+svg .p.off .x{display:inline}
+svg .p.on rect{stroke:var(--ink);stroke-width:3;stroke-dasharray:none}
+svg .n.fb>rect{fill:var(--cbg);stroke:var(--claret);stroke-width:2.6}
+svg .n.fb .s{display:none}
+svg .n.fb .alt{display:inline}
+svg .n.sel>rect{stroke-width:3.4}
+svg .ar{stroke:var(--ink);stroke-width:1.6;fill:none}
+svg .mk{fill:var(--ink)}
+.tl{margin-top:10px;display:grid;gap:10px}
+.tr{display:grid;grid-template-columns:8em minmax(0,1fr);gap:12px;align-items:center}
+.tr b{font-weight:600;font-size:15px}
+.trk{position:relative;height:34px;background:var(--rule);border-radius:5px}
+.trk i{position:absolute;top:3px;bottom:3px;border-radius:4px;background:var(--ink);color:var(--bg);font:600 13px/28px "Hind Siliguri",sans-serif;font-style:normal;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk.v i{background:var(--teal)}
+.trk.m i{background:var(--mute)}
+.trk i.cta{background:var(--claret)}
+.ax{position:relative;height:22px;margin-left:calc(8em + 12px);font-size:13px;color:var(--mute)}
+.ax span{position:absolute;transform:translateX(-50%)}
+.ax span:first-child{transform:none}.ax span:last-child{transform:translateX(-100%)}
+.cap{margin-top:14px;max-width:80ch}
+.small{font-size:14px;color:var(--mute);margin-top:8px}
+.lim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px clamp(20px,3vw,40px);margin-top:8px}
+.lim h3{font-size:19px}
+@media(max-width:800px){.lim{grid-template-columns:minmax(0,1fr)}.tr{grid-template-columns:5.5em minmax(0,1fr)}.ax{margin-left:calc(5.5em + 12px)}}
+footer{font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band">
+<div class="in">
+<h1>কন্টেন্ট হারনেস: ব্রিফ থেকে অনুমোদিত পোস্ট আর রিল</h1>
+<p class="lead">আটটা ধাপ, তিনটা শাখা, আর পেছনে একটা এজেন্ট কোর যা ঠিক করে কী করা যাবে, কোন মডেল কাজ করবে, তাকে কী বলা হবে আর কোথায় থামতে হবে। প্রতিটা AI ধাপের এমন একটা বিকল্প আছে যেটা AI ছাড়াই চলে, তাই কোনো সার্ভিস বন্ধ থাকলেও কাজ থামে না। দিনে ৩০টা অ্যাসেট বানাতে মেশিনের লাগে প্রায় ১.২–২ ঘণ্টা।</p>
+
+<div class="bar" role="group" aria-label="পরিস্থিতি বাছুন">
+<span>পরিস্থিতি:</span>
+<button type="button" data-s="normal" aria-pressed="true">সব চালু</button>
+<button type="button" data-s="quota" aria-pressed="false">ক্লাউড কোটা শেষ</button>
+<button type="button" data-s="ollama" aria-pressed="false">Ollama বন্ধ</button>
+<button type="button" data-s="voice" aria-pressed="false">ভয়েস ব্যর্থ</button>
+<button type="button" data-s="render" aria-pressed="false">রেন্ডার ব্যর্থ</button>
+<button type="button" data-s="guard" aria-pressed="false">ভুল তথ্য ধরা</button>
+</div>
+<p class="note" id="note" aria-live="polite">সব সার্ভিস চালু: AI ছবি আসে Cloudflare-এর ফ্রি কোটা থেকে, লেখা, ভয়েস আর ভিডিও বানানো হয় ল্যাপটপেই।</p>
+
+<div class="stage">
+<div>
+<div class="wrap">
+<svg id="flow" viewBox="0 0 1000 822" role="group" aria-label="ওয়ার্কফ্লো: ব্রিফ, ব্র্যান্ড কনটেক্সট, কন্টেন্ট প্ল্যান, অর্কেস্ট্রেটর, তারপর ছবি, রিল ও টেক্সট শাখা, কোয়ালিটি চেক, রিভিউ আর অ্যাসেট লাইব্রেরি; নিচে এজেন্ট কোর: Job Worker, টুল রেজিস্ট্রি, মডেল গেটওয়ে, কনটেক্সট ম্যানেজার, গার্ডরেইল, ম্যানেজমেন্ট কনসোল">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker>
+</defs>
+
+<!-- row 1 -->
+<g class="n" data-id="brief" tabindex="0" role="button" aria-label="১ ক্যাম্পেইন ব্রিফ">
+<rect x="25" y="24" width="190" height="84" rx="10"/>
+<text class="t" x="39" y="56">১ · ক্যাম্পেইন ব্রিফ</text>
+<text class="s" x="39" y="84">Content Studio-তে ফর্ম</text>
+</g>
+<g class="n" data-id="brand" tabindex="0" role="button" aria-label="২ ব্র্যান্ড কনটেক্সট">
+<rect x="275" y="24" width="190" height="84" rx="10"/>
+<text class="t" x="289" y="56">২ · ব্র্যান্ড কনটেক্সট</text>
+<text class="s" x="289" y="84">Brand Context Builder</text>
+</g>
+<g class="n ai" data-id="plan" tabindex="0" role="button" aria-label="৩ কন্টেন্ট প্ল্যান">
+<rect x="525" y="24" width="190" height="84" rx="10"/>
+<text class="t" x="539" y="56">৩ · কন্টেন্ট প্ল্যান</text>
+<text class="s" x="539" y="84">Ollama · Qwen3 4B</text>
+<text class="alt" x="539" y="84">হাতে লেখা প্ল্যান ফর্ম</text>
+</g>
+<g class="n" data-id="orch" tabindex="0" role="button" aria-label="৪ অর্কেস্ট্রেটর">
+<rect x="775" y="24" width="190" height="84" rx="10"/>
+<text class="t" x="789" y="56">৪ · অর্কেস্ট্রেটর</text>
+<text class="s" x="789" y="84">কাজ ভাগ করে তিন শাখায়</text>
+</g>
+<path class="ar" d="M215 66 H271" marker-end="url(#ah)"/>
+<text class="al" x="245" y="58" text-anchor="middle">ব্রিফ</text>
+<path class="ar" d="M465 66 H521" marker-end="url(#ah)"/>
+<text class="al" x="495" y="58" text-anchor="middle">প্যাক</text>
+<path class="ar" d="M715 66 H771" marker-end="url(#ah)"/>
+<text class="al" x="745" y="58" text-anchor="middle">JSON</text>
+
+<!-- bus to branches -->
+<path class="ar" d="M870 108 V140 M175 140 H870"/>
+<path class="ar" d="M175 140 V172" marker-end="url(#ah)"/>
+<path class="ar" d="M500 140 V172" marker-end="url(#ah)"/>
+<path class="ar" d="M825 140 V172" marker-end="url(#ah)"/>
+<text class="al" x="337" y="132" text-anchor="middle">প্রতিটা ডেলিভারেবল নিজের শাখায়</text>
+
+<!-- columns -->
+<rect class="col" x="15" y="176" width="320" height="390" rx="12"/>
+<rect class="col" x="340" y="176" width="320" height="390" rx="12"/>
+<rect class="col" x="665" y="176" width="320" height="390" rx="12"/>
+<text class="h" x="35" y="203">৫ · ছবি ও পোস্টার</text>
+<text class="h" x="360" y="203">৬ · ২০ সেকেন্ডের রিল</text>
+<text class="h" x="685" y="203">শুধু টেক্সট</text>
+
+<!-- branch A -->
+<g class="n" data-id="a1" tabindex="0" role="button" aria-label="ছবির উৎস বাছাই">
+<rect x="35" y="218" width="280" height="58" rx="9"/>
+<text class="t" x="49" y="242">ছবির উৎস বাছাই</text>
+<text class="s" x="49" y="264">AI দৃশ্য · প্রোডাক্ট ছবি · টেমপ্লেট</text>
+</g>
+<path class="ar" d="M175 276 V288" marker-end="url(#ah)"/>
+<g class="n" data-id="a2" tabindex="0" role="button" aria-label="Image Provider Router">
+<rect x="35" y="292" width="280" height="184" rx="9"/>
+<text class="t" x="49" y="316">Image Provider Router</text>
+<g class="p cl" data-p="cf"><rect x="55" y="330" width="240" height="28" rx="14"/><text x="69" y="349">১ Cloudflare Workers AI · ফ্রি দৈনিক</text><line class="x" x1="62" y1="344" x2="288" y2="344"/></g>
+<g class="p cl" data-p="hf"><rect x="55" y="366" width="240" height="28" rx="14"/><text x="69" y="385">২ Hugging Face · ছোট মাসিক ক্রেডিট</text><line class="x" x1="62" y1="380" x2="288" y2="380"/></g>
+<g class="p lo" data-p="cpu"><rect x="55" y="402" width="240" height="28" rx="14"/><text x="69" y="421">৩ লোকাল CPU মডেল · ধীর, ঐচ্ছিক</text><line class="x" x1="62" y1="416" x2="288" y2="416"/></g>
+<g class="p" data-p="tpl"><rect x="55" y="438" width="240" height="28" rx="14"/><text x="69" y="457">৪ টেমপ্লেট ব্যাকগ্রাউন্ড · সবসময়</text><line class="x" x1="62" y1="452" x2="288" y2="452"/></g>
+</g>
+<path class="ar" d="M175 476 V490" marker-end="url(#ah)"/>
+<g class="n" data-id="a3" tabindex="0" role="button" aria-label="Template Renderer">
+<rect x="35" y="494" width="280" height="58" rx="9"/>
+<text class="t" x="49" y="518">লোগো ও লেখা বসানো</text>
+<text class="s" x="49" y="540">Template Renderer · বাংলা ঠিকঠাক</text>
+</g>
+
+<!-- branch B -->
+<g class="n" data-id="b1" tabindex="0" role="button" aria-label="স্টোরিবোর্ড">
+<rect x="360" y="218" width="280" height="58" rx="9"/>
+<text class="t" x="374" y="242">স্টোরিবোর্ড · ৪টা দৃশ্য</text>
+<text class="s" x="374" y="264">হুক · প্রোডাক্ট · সুবিধা · CTA</text>
+</g>
+<path class="ar" d="M430 276 V290" marker-end="url(#ah)"/>
+<path class="ar" d="M570 276 V290" marker-end="url(#ah)"/>
+<g class="n" data-id="b2" tabindex="0" role="button" aria-label="দৃশ্যের ছবি">
+<rect x="360" y="294" width="134" height="62" rx="9"/>
+<text class="t" x="372" y="318">দৃশ্যের ছবি</text>
+<text class="s" x="372" y="342">শাখা ৫-এর পথে</text>
+<text class="alt" x="372" y="342">টেমপ্লেট/লোকাল</text>
+</g>
+<g class="n ai" data-id="b3" tabindex="0" role="button" aria-label="ভয়েসওভার">
+<rect x="506" y="294" width="134" height="62" rx="9"/>
+<text class="t" x="518" y="318">ভয়েসওভার</text>
+<text class="s" x="518" y="342">Piper TTS</text>
+<text class="alt" x="518" y="342">ভয়েস ছাড়া রিল</text>
+</g>
+<path class="ar" d="M430 356 V370" marker-end="url(#ah)"/>
+<path class="ar" d="M570 356 V370" marker-end="url(#ah)"/>
+<g class="n" data-id="b4" tabindex="0" role="button" aria-label="টাইমিং, সাবটাইটেল, মিউজিক">
+<rect x="360" y="374" width="280" height="58" rx="9"/>
+<text class="t" x="374" y="398">টাইমিং · সাবটাইটেল · মিউজিক</text>
+<text class="s" x="374" y="420">মোট ঠিক ২০.০ সেকেন্ড</text>
+</g>
+<path class="ar" d="M500 432 V446" marker-end="url(#ah)"/>
+<g class="n" data-id="b5" tabindex="0" role="button" aria-label="FFmpeg রেন্ডার">
+<rect x="360" y="450" width="280" height="58" rx="9"/>
+<text class="t" x="374" y="474">রেন্ডার · FFmpeg</text>
+<text class="s" x="374" y="496">মোশন, ক্রসফেড, লোগো → MP4</text>
+<text class="alt" x="374" y="496">সরল মোড: স্থির দৃশ্য + ক্রসফেড</text>
+</g>
+
+<!-- branch C -->
+<g class="n" data-id="c1" tabindex="0" role="button" aria-label="ক্যাপশন ও হ্যাশট্যাগ">
+<rect x="685" y="218" width="280" height="58" rx="9"/>
+<text class="t" x="699" y="242">ক্যাপশন ও হ্যাশট্যাগ</text>
+<text class="s" x="699" y="264">ইংরেজি ও বাংলা আলাদা লেখা</text>
+</g>
+<path class="ar" d="M825 276 V290" marker-end="url(#ah)"/>
+<g class="n" data-id="c2" tabindex="0" role="button" aria-label="টেক্সট চেক">
+<rect x="685" y="294" width="280" height="58" rx="9"/>
+<text class="t" x="699" y="318">টেক্সট চেক</text>
+<text class="s" x="699" y="340">দৈর্ঘ্য · লক করা লেখা · নিষিদ্ধ শব্দ</text>
+</g>
+
+<!-- join to QC -->
+<path class="ar" d="M175 552 V584 M500 508 V584 M825 352 V584 M175 584 H825"/>
+<path class="ar" d="M175 584 V600" marker-end="url(#ah)"/>
+
+<!-- row 3 -->
+<g class="n" data-id="qc" tabindex="0" role="button" aria-label="৭ কোয়ালিটি চেক">
+<rect x="35" y="604" width="260" height="64" rx="10"/>
+<text class="t" x="49" y="630">৭ · কোয়ালিটি চেক</text>
+<text class="s" x="49" y="654">আটকালে নিজে আবার বানায়</text>
+</g>
+<path class="ar" d="M295 636 H366" marker-end="url(#ah)"/>
+<text class="al" x="332" y="628" text-anchor="middle">পাস</text>
+<g class="n hu" data-id="review" tabindex="0" role="button" aria-label="৮ রিভিউ ও অনুমোদন">
+<rect x="370" y="604" width="260" height="64" rx="10"/>
+<text class="t" x="384" y="630">৮ · রিভিউ ও অনুমোদন</text>
+<text class="s" x="384" y="654">আপনি: এডিট · রিজেনারেট · ওকে</text>
+</g>
+<path class="ar" d="M630 636 H701" marker-end="url(#ah)"/>
+<text class="al" x="667" y="628" text-anchor="middle">অনুমোদিত</text>
+<g class="n st" data-id="lib" tabindex="0" role="button" aria-label="Asset Library">
+<rect x="705" y="604" width="260" height="64" rx="10"/>
+<text class="t" x="719" y="630">Asset Library</text>
+<text class="s" x="719" y="654">ফাইল + উৎসের রেকর্ড · ডাউনলোড</text>
+</g>
+
+<!-- agent core band -->
+<rect class="coreband" x="25" y="688" width="950" height="122" rx="12"/>
+<text class="h" x="45" y="714">পেছনে সবসময় · এজেন্ট কোর</text>
+<text class="al" x="955" y="714" text-anchor="end">প্রতিটা ধাপ এদের মধ্য দিয়ে যায়</text>
+<g class="n core" data-id="worker" tabindex="0" role="button" aria-label="Job Worker">
+<rect x="37" y="728" width="146" height="66" rx="9"/>
+<text class="tc" x="49" y="754">Job Worker</text>
+<text class="s" x="49" y="779">কিউ · রিট্রাই · লেন</text>
+</g>
+<g class="n core" data-id="reg" tabindex="0" role="button" aria-label="টুল রেজিস্ট্রি">
+<rect x="193" y="728" width="146" height="66" rx="9"/>
+<text class="tc" x="205" y="754">টুল রেজিস্ট্রি</text>
+<text class="s" x="205" y="779">কী কী করা যাবে</text>
+</g>
+<g class="n core" data-id="gw" tabindex="0" role="button" aria-label="মডেল গেটওয়ে">
+<rect x="349" y="728" width="146" height="66" rx="9"/>
+<text class="tc" x="361" y="754">মডেল গেটওয়ে</text>
+<text class="s" x="361" y="779">কোন কাজে কোন মডেল</text>
+</g>
+<g class="n core" data-id="ctx" tabindex="0" role="button" aria-label="কনটেক্সট ম্যানেজার">
+<rect x="505" y="728" width="146" height="66" rx="9"/>
+<text class="tc" x="517" y="754">কনটেক্সট ম্যানেজার</text>
+<text class="s" x="517" y="779">ছোট, মাপা প্রম্পট</text>
+</g>
+<g class="n core" data-id="guard" tabindex="0" role="button" aria-label="গার্ডরেইল">
+<rect x="661" y="728" width="146" height="66" rx="9"/>
+<text class="tc" x="673" y="754">গার্ডরেইল</text>
+<text class="s" x="673" y="779">৫ জায়গায় চেক</text>
+<text class="alt" x="673" y="779">ভুল তথ্য আটকালো</text>
+</g>
+<g class="n core" data-id="mgmt" tabindex="0" role="button" aria-label="ম্যানেজমেন্ট কনসোল">
+<rect x="817" y="728" width="146" height="66" rx="9"/>
+<text class="tc" x="829" y="754">ম্যানেজমেন্ট কনসোল</text>
+<text class="s" x="829" y="779">সেটিংস · খরচ · লগ</text>
+</g>
+</svg>
+</div>
+<p class="hint">যেকোনো বাক্সে ক্লিক করুন। নীলচে-সবুজ বাক্স লোকাল AI, লাল ড্যাশ দেওয়া বাক্স ক্লাউড (ঐচ্ছিক), গোলাপি বাক্স আপনার সিদ্ধান্ত। ছোট স্ক্রিনে ডায়াগ্রাম পাশে স্ক্রল করে দেখুন।</p>
+</div>
+
+<aside id="info" aria-live="polite">
+<p class="where" id="dwhere">লোকাল · Ollama, CPU-তে</p>
+<h3 id="dt">৩ · কন্টেন্ট প্ল্যান</h3>
+<p id="dwhat">Qwen3 4B দুই ধাপে লেখে: আগে ৩টা কনসেপ্ট, তারপর প্রতিটা ডেলিভারেবলের ক্যাপশন, হ্যাশট্যাগ, ছবির প্রম্পট আর ৪ দৃশ্যের স্টোরিবোর্ড। উত্তর JSON স্কিমা মেনে আসে, তারপর নিয়ম দিয়ে যাচাই হয়।</p>
+<dl>
+<dt>ইনপুট</dt><dd id="din">ব্রিফ, ব্র্যান্ডের LLM প্যাক, JSON স্কিমা</dd>
+<dt>আউটপুট</dt><dd id="dout">ContentPlan JSON</dd>
+<dt>সময়</dt><dd id="dtime">৩–৫ মিনিট</dd>
+<dt>ব্যর্থ হলে</dt><dd id="dfail">ভুল JSON হলে ২ বার ঠিক করার চেষ্টা। Ollama বন্ধ থাকলে অপেক্ষা ও রিট্রাই, তারপর হাতে লেখার ফর্ম।</dd>
+</dl>
+</aside>
+</div>
+</div>
+</header>
+
+<section class="band alt">
+<div class="in">
+<h2>রিলের ২০ সেকেন্ড: ভয়েস সময় ঠিক করে, ছবি মানিয়ে নেয়</h2>
+<div class="tl">
+<div class="tr"><b>দৃশ্য</b><div class="trk"><i style="left:0;width:20%">১ হুক</i><i style="left:20%;width:25%">২ প্রোডাক্ট</i><i style="left:45%;width:30%">৩ সুবিধা</i><i class="cta" style="left:75%;width:25%">৪ CTA</i></div></div>
+<div class="tr"><b>ভয়েস</b><div class="trk v"><i style="left:2.3%;width:13.7%">হুক লাইন</i><i style="left:22.3%;width:18.7%">প্রোডাক্ট লাইন</i><i style="left:47.3%;width:24.2%">সুবিধার লাইন</i><i style="left:77.3%;width:15.7%">CTA লাইন</i></div></div>
+<div class="tr"><b>লোগো</b><div class="trk"><i style="left:0;width:75%">ছোট লোগো, কোণে</i><i class="cta" style="left:75%;width:25%">এন্ড কার্ড</i></div></div>
+<div class="tr"><b>মিউজিক</b><div class="trk m"><i style="left:0;width:100%">লাইসেন্স করা ট্র্যাক, কথার সময় নিচু</i></div></div>
+</div>
+<div class="ax" aria-hidden="true"><span style="left:0">০ সে.</span><span style="left:20%">৪</span><span style="left:45%">৯</span><span style="left:75%">১৫</span><span style="left:100%">২০</span></div>
+<p class="cap">প্রতিটা বাক্য আলাদা করে বানিয়ে তার দৈর্ঘ্য মাপা হয়। যে দৃশ্যের কথা লম্বা, সেটা একটু বড় হয়, যেটায় জায়গা বাকি আছে সেটা ছোট হয়, কিন্তু মোট সবসময় ৬০০ ফ্রেম (৩০ fps-এ ঠিক ২০.০ সেকেন্ড)। দৃশ্যের মাঝে ০.৪ সেকেন্ডের ক্রসফেড, আর কোনো বাক্য ক্রসফেডের ওপর পড়ে না।</p>
+<p class="small">ভয়েসের সময়গুলো উদাহরণ।</p>
+</div>
+</section>
+
+<section class="band">
+<div class="in">
+<h2>এই ল্যাপটপে যা হবে না, আর তার বদলে যা হবে</h2>
+<div class="lim">
+<div><h3>AI দিয়ে ভিডিও বানানো</h3><p>এর জন্য বড় মেমোরির NVIDIA GPU লাগে। রিল তাই স্থির ছবি থেকে বানানো মোশন গ্রাফিক্স; AI ভিডিও ক্লিপ শুধু পেইড আপগ্রেড হিসেবে।</p></div>
+<div><h3>বড় ইমেজ মডেল লোকালি চালানো</h3><p>SDXL বা FLUX লোকালি চালানোর RAM আর সময় নেই। ভালো AI ছবি আসে ক্লাউডের ফ্রি কোটা থেকে, লোকালে থাকে শুধু ধীর ব্যাকআপ।</p></div>
+<div><h3>রিভিউ ছাড়া বাংলা কপি</h3><p>৪B মডেলের বাংলা লেখার মান এখনো যাচাই হয়নি। তাই প্রতিটা বাংলা লেখা একজন মানুষ পড়ে অনুমোদন দেবেন।</p></div>
+</div>
+</div>
+</section>
+
+<footer class="band alt">
+<div class="in">
+<p>সময় আর ফ্রি কোটার সংখ্যাগুলো আনুমানিক বা ২২ ডিসেম্বর ২০২৬-এর হিসাব; প্রোভাইডাররা যেকোনো সময় বদলাতে পারে, আর Phase 0-তে এই ল্যাপটপে মেপে হালনাগাদ হবে। পুরো ইংরেজি ডকুমেন্টেশন প্রজেক্টের docs ফোল্ডারে।</p>
+</div>
+</footer>
+
+<script>
+{
+  const D = {
+    brief: {t: '১ · ক্যাম্পেইন ব্রিফ', w: 'লোকাল · Content Studio (Next.js) + API Server (FastAPI)',
+      what: 'আপনি ব্র্যান্ড, প্রোডাক্ট, লক্ষ্য, অডিয়েন্স, প্ল্যাটফর্ম, ভাষা, টোন, মূল মেসেজ আর CTA দেন। দাম বা তারিখের মতো লেখা "লক" করে দিতে পারেন, AI সেটা বদলাবে না।',
+      i: 'আপনার ফর্ম, প্রোডাক্টের ছবি (ঐচ্ছিক)', o: 'CampaignBrief আর একটা জব', time: 'আপনার ২–৫ মিনিট',
+      f: 'ভুল ফিল্ড ফর্মেই দেখায়। দুবার ক্লিক করলেও একটাই জব তৈরি হয়।'},
+    brand: {t: '২ · ব্র্যান্ড কনটেক্সট', w: 'লোকাল',
+      what: 'পুরো ব্র্যান্ড প্রোফাইল থেকে প্রতিটা ইঞ্জিনের জন্য ছোট প্যাক বানায়: LLM-এর জন্য ভয়েস, নিয়ম আর পুরোনো ভালো উদাহরণ; ছবির জন্য স্টাইলের শব্দ; টেমপ্লেটের জন্য লোগো, রং, ফন্ট; চেকের জন্য নিয়ম। জবের সাথে প্রোফাইলের একটা কপি রাখা হয়।',
+      i: 'ব্র্যান্ড প্রোফাইল, লোগো, ফন্ট, আগের অনুমোদিত কন্টেন্ট', o: 'BrandContextPack', time: '১ সেকেন্ডের কম',
+      f: 'লোগো বা ফন্ট না থাকলে ছবি আর রিল শুরুর আগেই কারণসহ আটকায়; টেক্সটের কাজ চলতে থাকে।'},
+    plan: {t: '৩ · কন্টেন্ট প্ল্যান', w: 'লোকাল · Ollama, CPU-তে',
+      what: 'Qwen3 4B দুই ধাপে লেখে: আগে ৩টা কনসেপ্ট, তারপর প্রতিটা ডেলিভারেবলের ক্যাপশন, হ্যাশট্যাগ, ছবির প্রম্পট আর ৪ দৃশ্যের স্টোরিবোর্ড। উত্তর JSON স্কিমা মেনে আসে, তারপর নিয়ম দিয়ে যাচাই হয়।',
+      i: 'ব্রিফ, ব্র্যান্ডের LLM প্যাক, JSON স্কিমা', o: 'ContentPlan JSON', time: '৩–৫ মিনিট',
+      f: 'ভুল JSON হলে ২ বার ঠিক করার চেষ্টা। Ollama বন্ধ থাকলে অপেক্ষা ও রিট্রাই, তারপর হাতে লেখার ফর্ম।'},
+    orch: {t: '৪ · অর্কেস্ট্রেটর', w: 'লোকাল',
+      what: 'প্ল্যানকে ছোট ছোট কাজে ভাগ করে: ছবি, রিল আর টেক্সট আলাদা শাখায়। প্রতিটা কাজের নিজের স্ট্যাটাস আর রিট্রাই থাকে, তাই একটা রিল আটকালে পোস্টগুলো থামে না।',
+      i: 'ContentPlan, কী কী ডেলিভারেবল চাই', o: 'SQLite-এ কাজের তালিকা ও তাদের ক্রম', time: 'সাথে সাথে',
+      f: 'প্ল্যানের কোনো অংশ না থাকলে শুধু সেই শাখা আটকায়।'},
+    a1: {t: 'ছবির উৎস বাছাই', w: 'লোকাল',
+      what: 'প্রতিটা ছবির জন্য ঠিক করে কোথা থেকে আসবে: AI দৃশ্য, আপনার প্রোডাক্ট ছবি, প্রোডাক্ট কেটে AI ব্যাকগ্রাউন্ডে বসানো, বা শুধু টেমপ্লেট। প্রোডাক্ট ছবি কখনো AI দিয়ে নতুন করে আঁকানো হয় না।',
+      i: 'প্ল্যানের ছবির অংশ, আপলোড করা ছবি', o: 'ছবির প্রম্পট: ব্র্যান্ডের নাম ও দাম বাদ দিয়ে, "ছবিতে কোনো লেখা নয়"', time: 'সাথে সাথে',
+      f: 'প্রোডাক্ট ছবি না থাকলে AI দৃশ্য বা টেমপ্লেটে যায়।'},
+    a2: {t: 'Image Provider Router', w: 'লোকাল রাউটার; ১ আর ২ ক্লাউডে, শুধু প্রম্পটের লেখা পাঠানো হয়',
+      what: 'একটার পর একটা উৎস চেষ্টা করে। Cloudflare দিনে ১০,০০০ নিউরন ফ্রি দেয়, যাতে ১০২৪ পিক্সেলের প্রায় ১৭০টা ছবি হয়। Hugging Face ফ্রি ইউজারকে মাসে $০.১০ ক্রেডিট দেয়। লোকাল CPU মডেল ছবিপ্রতি ৩০–৯০ সেকেন্ড নেয়। টেমপ্লেট ব্যাকগ্রাউন্ড কখনো ব্যর্থ হয় না।',
+      i: 'প্রম্পট, সাইজ, seed, ব্র্যান্ডের ডেটা নীতি', o: 'ব্যাকগ্রাউন্ড ছবি আর কোন উৎস ব্যবহার হলো', time: 'ক্লাউডে ছবিপ্রতি ১০–৩০ সেকেন্ড',
+      f: 'টাইমআউট হলে ১ বার রিট্রাই, কোটা শেষ হলে সাথে সাথে পরের উৎস। পরপর ৩ বার ব্যর্থ হলে সেই উৎস ১০ মিনিট বাদ।'},
+    a3: {t: 'লোগো ও লেখা বসানো', w: 'লোকাল · Playwright + ল্যাপটপের Edge ব্রাউজার',
+      what: 'HTML টেমপ্লেটে লোগো, হেডলাইন, CTA আর বাংলা লেখা বসিয়ে PNG বানায়। ব্রাউজার বাংলা যুক্তাক্ষর ঠিকমতো দেখায়, তাই লেখা কখনো AI-কে দিয়ে আঁকানো হয় না।',
+      i: 'প্রসেস করা ছবি, লোগো, রং, ফন্ট, লেখা', o: 'প্ল্যাটফর্ম অনুযায়ী PNG: ১০৮০×১০৮০, ১০৮০×১৩৫০, ১০৮০×১৯২০', time: 'ছবিপ্রতি ১–৩ সেকেন্ড',
+      f: 'লেখা বক্সে না আঁটলে ফন্ট ছোট করে, তারপর ছোট ভার্সন নেয়, তারপর এডিটের জন্য চিহ্নিত করে।'},
+    b1: {t: 'স্টোরিবোর্ড · ৪টা দৃশ্য', w: 'লোকাল',
+      what: 'স্ক্রিপ্টকে ৪ দৃশ্যে ভাগ করে: হুক, প্রোডাক্ট, সুবিধা, CTA। প্রতিটা দৃশ্যের কথার একটা শব্দসীমা আগেই বাঁধা থাকে, যাতে বেশিরভাগ রিল প্রথমবারেই ২০ সেকেন্ডে আঁটে। নিচের টাইমলাইন দেখুন।',
+      i: 'প্ল্যানের রিল অংশ', o: 'দৃশ্যপ্রতি লক্ষ্য সময়, ক্যামেরার নড়াচড়া, মিউজিকের মুড', time: 'সাথে সাথে',
+      f: 'কোনো লাইন সীমার বেশি হলে প্ল্যান যাচাইয়ের সময়েই ধরা পড়ে।'},
+    b2: {t: 'দৃশ্যের ছবি', w: 'শাখা ৫-এর একই পথ',
+      what: 'প্রতিটা দৃশ্যের ছবি ছবির শাখার একই পাইপলাইনে আসে, তবে ফ্রেমের চেয়ে ২০% বড় (১২৯৬×২৩০৪), যাতে জুম আর প্যানের জায়গা থাকে।',
+      i: 'দৃশ্যের প্রম্পট বা প্রোডাক্ট ছবি', o: '৪টা দৃশ্যের ছবি', time: 'একসাথে চললে ১–২ মিনিট',
+      f: 'ক্লাউড না পেলে লোকাল মডেল বা টেমপ্লেট ব্যাকগ্রাউন্ড, তার ওপর দৃশ্যের লেখা।'},
+    b3: {t: 'ভয়েসওভার', w: 'লোকাল · Piper TTS, CPU-তে',
+      what: 'প্রতিটা বাক্য আলাদা করে বানায় আর তার ঠিক দৈর্ঘ্য মাপে। বাংলা ভয়েস (bn_BD) আছে, তবে বাণিজ্যিক ব্যবহারের লাইসেন্স অফিসিয়াল কার্ডে নিশ্চিত করতে হবে।',
+      i: 'দৃশ্যের কথার লাইন', o: 'প্রতিটা বাক্যের WAV ফাইল আর তার দৈর্ঘ্য', time: 'প্রায় ১০ সেকেন্ড',
+      f: 'আরেকটা ভয়েস, তারপর আপনার রেকর্ড করা ভয়েস, তারপর ভয়েস ছাড়া রিল: পর্দায় লেখা আর মিউজিক। রিভিউতে চিহ্নিত থাকে।'},
+    b4: {t: 'টাইমিং · সাবটাইটেল · মিউজিক', w: 'লোকাল',
+      what: 'মাপা ভয়েস ধরে দৃশ্যের দৈর্ঘ্য ঠিক করে, যাতে মোট ঠিক ২০.০ সেকেন্ড হয়। সাবটাইটেলের প্রতিটা লাইন ব্রাউজারে ছবি হিসেবে বানানো হয়, কারণ FFmpeg-এর নিজের সাবটাইটেলে বাংলা যুক্তাক্ষর ভাঙার রিপোর্ট আছে। লাইসেন্সের রেকর্ড ছাড়া কোনো মিউজিক ব্যবহার হয় না।',
+      i: 'ভয়েসের দৈর্ঘ্য, দৃশ্যের লেখা, মিউজিক লাইব্রেরি', o: 'টাইমিং প্ল্যান, SRT ফাইল, সাবটাইটেল ছবি, মিউজিক', time: '১৫–৩০ সেকেন্ড',
+      f: 'কথা বেশি লম্বা হলে ভয়েস ৮% পর্যন্ত দ্রুত, তারপর LLM-কে ছোট করতে বলা (২ বার), তারপর এডিটের জন্য চিহ্নিত।'},
+    b5: {t: 'রেন্ডার · FFmpeg', w: 'লোকাল, CPU-র ৪টা কোরই ব্যবহার করে',
+      what: 'দুই ধাপে রেন্ডার: আগে প্রতিটা দৃশ্যের আলাদা ক্লিপ (জুম বা প্যান, লেখা, লোগো), তারপর ০.৪ সেকেন্ডের ক্রসফেড, সাবটাইটেল আর মিউজিক মিলিয়ে ১০৮০×১৯২০ MP4।',
+      i: 'দৃশ্যের ছবি, ভয়েস, মিউজিক, সাবটাইটেল, লোগো', o: 'reel_1080x1920.mp4', time: 'রিলপ্রতি ২–৫ মিনিট রেন্ডার',
+      f: '১ বার রিট্রাই, তারপর সরল মোড (স্থির দৃশ্য + ক্রসফেড), তারপর FFmpeg-এর লগসহ ব্যর্থ। ছবি বা ভয়েস আবার বানাতে হয় না।'},
+    c1: {t: 'ক্যাপশন ও হ্যাশট্যাগ', w: 'লোকাল',
+      what: 'প্ল্যান থেকে ক্যাপশন আর হ্যাশট্যাগ নিয়ে প্ল্যাটফর্ম অনুযায়ী সাজায়। বাংলা আর ইংরেজি আলাদা করে লেখা হয়, একটা অন্যটার অনুবাদ নয়।',
+      i: 'প্ল্যানের টেক্সট অংশ', o: 'প্ল্যাটফর্ম আর ভাষা অনুযায়ী ক্যাপশন', time: 'সাথে সাথে',
+      f: 'প্ল্যানে না থাকলে হাতে লেখার ফর্ম।'},
+    c2: {t: 'টেক্সট চেক', w: 'লোকাল',
+      what: 'দৈর্ঘ্য আর হ্যাশট্যাগের সীমা (যেমন Instagram-এ ২,২০০ অক্ষর, ৩০টা হ্যাশট্যাগ), লক করা লেখা অক্ষত আছে কিনা, নিষিদ্ধ শব্দ, আর CTA আছে কিনা দেখে।',
+      i: 'ক্যাপশন, ব্র্যান্ডের নিয়ম', o: 'পাস বা কারণসহ সতর্কতা', time: 'সাথে সাথে',
+      f: 'সীমা পার হলে ছোট ভার্সন চাওয়া হয়, তারপর এডিটের জন্য চিহ্নিত।'},
+    qc: {t: '৭ · কোয়ালিটি চেক', w: 'লোকাল · QC Engine',
+      what: 'ফাইল ঠিকমতো খোলে কিনা, সাইজ ঠিক কিনা, রিল ঠিক ২০.০ ± ০.১ সেকেন্ড আর ১০৮০×১৯২০ কিনা, অডিও আছে কিনা, লোগো আছে কিনা, লেখা কাটা পড়েছে কিনা দেখে। মিউজিকের জোর বা রঙের মতো ছোট সমস্যা শুধু সতর্কতা হিসেবে দেখায়।',
+      i: 'তৈরি ফাইল, ব্র্যান্ডের নিয়ম', o: 'QC রিপোর্ট', time: 'কয়েক সেকেন্ড',
+      f: 'আটকালে ওই অংশ নিজে থেকে আবার বানায় (সর্বোচ্চ ২ বার), তারপর লাল চিহ্ন দিয়ে রিভিউতে পাঠায়।'},
+    review: {t: '৮ · রিভিউ ও অনুমোদন', w: 'আপনার সিদ্ধান্ত · Content Studio',
+      what: 'প্রিভিউ দেখেন, লেখা এডিট করেন (শুধু বদলানো অংশ আবার রেন্ডার হয়), ব্যাকগ্রাউন্ড, ভয়েস বা মিউজিক আলাদা করে আবার বানান, তারপর অনুমোদন বা বাতিল। বাংলা বানান, তথ্য আর ছবির মান সবসময় মানুষই দেখে।',
+      i: 'ফাইল, QC রিপোর্ট, ব্রিফ পাশাপাশি', o: 'অনুমোদন, বাতিল বা এডিট', time: 'আপনার সময়',
+      f: 'কোনো বাধা জোর করে পার করতে চাইলে কারণ লিখতে হয়, সেটা রেকর্ডে থাকে।'},
+    lib: {t: 'Asset Library', w: 'লোকাল ডিস্ক',
+      what: 'অনুমোদিত ফাইল ব্র্যান্ড আর মাস অনুযায়ী জমা হয়, সাথে রেকর্ড: কোন প্রম্পট, কোন মডেল, মিউজিকের লাইসেন্স, কে অনুমোদন দিলেন। ক্যাম্পেইনের সব ফাইল একটা ZIP-এ নামানো যায়। সোশ্যাল মিডিয়ায় পোস্ট আপনি নিজে করবেন।',
+      i: 'অনুমোদিত ডেলিভারেবল', o: 'ডাউনলোডযোগ্য ফাইল আর উৎসের রেকর্ড', time: 'সাথে সাথে',
+      f: 'ফাইল নষ্ট হলে হ্যাশ মেলে না, তখন আবার বানানো যায়।'},
+    worker: {t: 'Job Worker আর কাজের সারি', w: 'লোকাল · আলাদা Python প্রসেস',
+      what: 'সব ধীর কাজ এখানে চলে। SQLite কিউ থেকে কাজ নিয়ে লিজ দিয়ে ধরে রাখে, ব্যর্থ হলে ৩০ সেকেন্ড, ২ মিনিট, ১০ মিনিট পরপর আবার চেষ্টা করে বা বিকল্পে যায়। ৪ কোরের ল্যাপটপে এক সময়ে একটাই ভারী কাজ (LLM বা FFmpeg) চলে, ক্লাউডের কাজ তার পাশাপাশি।',
+      i: 'অর্কেস্ট্রেটরের কাজের তালিকা', o: 'ফাইল, স্ট্যাটাস, লাইভ আপডেট', time: 'সবসময় চালু',
+      f: 'ক্র্যাশ করলেও কাজ হারায় না: লিজ শেষ হলে কাজ আবার সারিতে যায়। বাতিল করলে চলমান প্রসেস থামে, অস্থায়ী ফাইল মুছে যায়।'},
+    reg: {t: 'টুল রেজিস্ট্রি', w: 'লোকাল · ব্যাকএন্ডের একটা মডিউল',
+      what: 'হারনেস যা যা করতে পারে তার একমাত্র তালিকা: প্ল্যান লেখা, ছবি বানানো, ভয়েস, রেন্ডার, চেক। প্রতিটা টুলের সাথে লেখা থাকে ইনপুট-আউটপুটের নিয়ম, সময়সীমা, রিট্রাই, কোন প্রোভাইডার কোন ক্রমে, কোন ডেটা বাইরে যায় আর খরচের একক। সোশ্যাল মিডিয়ায় পোস্ট, ইমেইল পাঠানো, ফাইল মুছে ফেলা বা শেল কমান্ডের টুল ইচ্ছা করেই রাখা হয়নি, তাই AI এগুলো কখনো করতে পারবে না।',
+      i: 'কোডে লেখা টুল, config/tools.yaml, কনসোলের সেটিংস', o: 'প্রতিটা কাজের জন্য টুলের পুরো নিয়ম', time: 'সাথে সাথে',
+      f: 'কনফিগে ভুল থাকলে Worker চালুই হয় না, কোন লাইনে ভুল সেটা বলে দেয়। কোনো টুল বন্ধ করলে তার কাজগুলো কারণসহ অপেক্ষা করে।'},
+    gw: {t: 'মডেল গেটওয়ে', w: 'লোকাল · ব্যাকএন্ডের একটা মডিউল',
+      what: 'প্রতিটা AI কল এখান দিয়ে যায়। কোড শুধু বলে "প্ল্যানার" বা "বাংলা ভয়েস"; গেটওয়ে ঠিক করে কোন মডেল (এখন Qwen3 4B আর Piper bn_BD), কোন সেটিং, আর মডেলের ঠিক কোন ভার্সন ব্যবহার হলো সেটা রেকর্ড করে। RAM কম থাকলে ভারী রেন্ডারের আগে Ollama থেকে মডেল নামিয়ে দেয়। মডেল বদলানো মানে শুধু একটা সেটিং বদলানো।',
+      i: 'কাজের ধরন, প্রম্পট, config/models.yaml', o: 'মডেলের উত্তর, ভার্সন, টোকেন আর সময়ের হিসাব', time: 'মডেলের নিজের সময়ের বাইরে প্রায় কিছু না',
+      f: 'মডেল ইনস্টল না থাকলে বা সাড়া না দিলে LLM-এর কাজ অপেক্ষা করে; কনসোলে কারণ আর ইনস্টলের কমান্ড দেখায়।'},
+    ctx: {t: 'কনটেক্সট ম্যানেজার', w: 'লোকাল · ব্যাকএন্ডের একটা মডিউল',
+      what: 'প্রতিটা AI কলের প্রম্পট বানায়। নির্দেশনা, ব্রিফ, ব্র্যান্ডের নিয়ম আর শুধু এই কাজের অংশ সবসময় থাকে; বাজেট ছাড়ালে প্রথমে উদাহরণ, তারপর রিভিউয়ারের নোট, শেষে ব্র্যান্ড ভয়েসের বিস্তারিত ছাঁটা হয়। মোট প্রায় ২,০০০ টোকেন, সর্বোচ্চ ২,৫০০। এই ল্যাপটপের CPU লম্বা প্রম্পট পড়তে অনেক সময় নেয়, তাই ছোট প্রম্পট মানে দ্রুত কাজ। বাংলায় একই কথায় বেশি টোকেন লাগে।',
+      i: 'ব্রিফ, প্ল্যানের অংশ, ব্র্যান্ড প্যাক, অনুমোদিত উদাহরণ, রিভিউয়ারের নোট', o: 'বাজেটের মধ্যে প্রম্পট; কাজের সাথে সেভ করা prompt.json', time: 'এক সেকেন্ডের কম',
+      f: 'টোকেন গোনার ফাইল না থাকলে সাবধানী আনুমানিক হিসাব। ব্রিফ নিজেই খুব লম্বা হলে কারণসহ ছোট করতে বলে।'},
+    guard: {t: 'গার্ডরেইল', w: 'লোকাল · ব্যাকএন্ডের মডিউল + QC Engine',
+      what: 'পাঁচ জায়গায় চেক: ১) ব্রিফ জমা দেওয়ার সময়, ২) AI-এর প্রতিটা উত্তরের পর, ৩) প্রতিটা টুল চালানোর আগে, ৪) ফাইল তৈরির পর (QC), ৫) মানুষের রিভিউ। নতুন দুটো নিয়ম: AI এমন কোনো সংখ্যা, দাম, তারিখ বা ফোন নম্বর লিখতে পারবে না যা ব্রিফে নেই; আর "গ্যারান্টি", "১০০%", "সেরা" ধরনের দাবি ব্র্যান্ড অনুমতি না দিলে আটকে যায়।',
+      i: 'ব্রিফ, AI-এর উত্তর, টুলের কল, তৈরি ফাইল, ব্র্যান্ড ও সাধারণ নিয়ম', o: 'পাস, আটকানো, ঠিক করা বা সতর্কতা, প্রমাণসহ রেকর্ড', time: 'টেক্সটের চেক সাথে সাথে',
+      f: 'কোনো চেক নিজেই ক্র্যাশ করলে সেটা "আটকানো" ধরা হয়, পাস নয়। টোন বা ছবির সূক্ষ্ম ভুল গার্ডরেইল ধরতে পারে না, তাই মানুষের রিভিউ থাকছেই।'},
+    mgmt: {t: 'ম্যানেজমেন্ট কনসোল', w: 'লোকাল · Content Studio-র একটা অংশ',
+      what: 'যেখান থেকে পুরো হারনেস দেখা আর নিয়ন্ত্রণ করা যায়: কাজের সারি, টুল চালু বা বন্ধ, কোন কাজে কোন মডেল, গার্ডরেইলের নিয়ম, ক্লাউড কোটা আর খরচ, প্রতিটা জবের ট্রেস (কোন মডেল, কোন প্রম্পট, কত সময়), প্রম্পটের ভার্সন, ব্যাকআপ। কোন সেটিং কে, কখন বদলালেন তার রেকর্ড থাকে।',
+      i: 'অ্যাডমিনের সিদ্ধান্ত, সিস্টেমের অবস্থা', o: 'সেটিংস, অডিট রেকর্ডসহ', time: 'সাথে সাথে',
+      f: 'কনসোল বন্ধ থাকলেও কাজ চলে, বর্তমান সেটিংস দিয়ে। প্রথম ভার্সনে একজন লোকাল ইউজার; পরে অ্যাডমিন, ক্রিয়েটর আর রিভিউয়ার রোল।'}
+  };
+
+  const S = {
+    normal: {on: ['cf'], off: [], fb: [],
+      note: 'সব সার্ভিস চালু: AI ছবি আসে Cloudflare-এর ফ্রি কোটা থেকে, লেখা, ভয়েস আর ভিডিও বানানো হয় ল্যাপটপেই।'},
+    quota: {on: ['cpu', 'tpl'], off: ['cf', 'hf'], fb: ['b2'], show: 'a2',
+      note: 'ক্লাউডের ফ্রি কোটা শেষ বা ইন্টারনেট নেই: রাউটার লোকাল মডেলে (চালু থাকলে) বা টেমপ্লেট ব্যাকগ্রাউন্ডে যায়। কাজ থামে না, রিভিউতে লেখা থাকে কোন উৎস ব্যবহার হয়েছে।'},
+    ollama: {on: ['cf'], off: [], fb: ['plan'], show: 'plan',
+      note: 'Ollama বন্ধ: প্ল্যানের কাজ ৩০ সেকেন্ড, ২ মিনিট, ১০ মিনিট পরপর আবার চেষ্টা করে। তারপর টেমপ্লেট দিয়ে ভরা ফর্মে আপনি কপি লিখলে ছবি আর রিল আগের মতোই চলে।'},
+    voice: {on: ['cf'], off: [], fb: ['b3'], show: 'b3',
+      note: 'ভয়েস ব্যর্থ: আরেকটা ভয়েস চেষ্টা করে, তারপর ভয়েস ছাড়া রিল বানায়, শুধু পর্দার লেখা আর মিউজিক দিয়ে। রিভিউতে চিহ্নিত থাকে, পরে রেকর্ড করা ভয়েস দিতে পারেন।'},
+    render: {on: ['cf'], off: [], fb: ['b5'], show: 'b5',
+      note: 'রেন্ডার ব্যর্থ: একবার আবার চেষ্টা, তারপর সরল মোড: নড়াচড়া ছাড়া স্থির দৃশ্য আর ক্রসফেড। ছবি, ভয়েস বা সাবটাইটেল আবার বানাতে হয় না।'},
+    guard: {on: ['cf'], off: [], fb: ['guard'], show: 'guard',
+      note: 'AI প্ল্যানে লিখেছে "ভর্তি ফিতে ২৫% ছাড়", অথচ ব্রিফে কোনো ছাড়ের কথা নেই: গার্ডরেইল এটা আটকায়, ঠিক কোন জায়গায় ভুল সেটা বলে মডেলকে আবার লিখতে বলে (সর্বোচ্চ ২ বার), তারপর হাতে ঠিক করার ফর্ম দেয়। এরপরও রিভিউতে একজন মানুষ দেখে নেন।'}
+  };
+
+  const svg = document.getElementById('flow');
+  const $ = id => document.getElementById(id);
+  const el = k => svg.querySelector('[data-id="' + k + '"],[data-p="' + k + '"]');
+  const nodes = [...svg.querySelectorAll('.n')];
+  const btns = [...document.querySelectorAll('button[data-s]')];
+  const state = {id: 'plan', s: 'normal'};
+
+  function show(id) {
+    const d = D[id];
+    if (!d) return;
+    state.id = id;
+    $('dt').textContent = d.t;
+    $('dwhere').textContent = d.w;
+    $('dwhat').textContent = d.what;
+    $('din').textContent = d.i;
+    $('dout').textContent = d.o;
+    $('dtime').textContent = d.time;
+    $('dfail').textContent = d.f;
+    nodes.forEach(n => n.classList.toggle('sel', n.dataset.id === id));
+  }
+
+  function scen(k, fromClick) {
+    const s = S[k];
+    if (!s) return;
+    state.s = k;
+    svg.querySelectorAll('.on,.off,.fb').forEach(e => e.classList.remove('on', 'off', 'fb'));
+    s.on.forEach(x => el(x)?.classList.add('on'));
+    s.off.forEach(x => el(x)?.classList.add('off'));
+    s.fb.forEach(x => el(x)?.classList.add('fb'));
+    $('note').textContent = s.note;
+    btns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === k)));
+    if (fromClick && s.show) show(s.show);
+  }
+
+  const narrow = matchMedia('(max-width:1000px)');
+  const pick = id => {
+    show(id);
+    if (narrow.matches) $('info').scrollIntoView({block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+  };
+  nodes.forEach(n => {
+    n.addEventListener('click', () => pick(n.dataset.id));
+    n.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(n.dataset.id); }
+    });
+  });
+  btns.forEach(b => b.addEventListener('click', () => scen(b.dataset.s, true)));
+
+  const hot = window.claude?.hot;
+  hot?.snapshot?.(() => ({id: state.id, s: state.s}));
+  const start = d => { scen(d?.s || 'normal', false); show(d?.id || 'plan'); };
+  if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>

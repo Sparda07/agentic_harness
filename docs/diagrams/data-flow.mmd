@@ -1,0 +1,53 @@
+flowchart TB
+    %% Data flow between frontend, backend, AI engines, database and storage. Explained in docs/architecture/high-level-architecture.md
+    subgraph FE["Frontend"]
+        studio["Content Studio"]
+    end
+
+    subgraph BE["Backend"]
+        api["API Server"]
+        worker["Job Worker"]
+    end
+
+    subgraph AI["AI engines"]
+        llm["Ollama · Qwen3 4B<br/>local"]
+        imgp["Image Provider Router<br/>local or hosted"]
+        tts["Piper TTS<br/>local"]
+    end
+
+    subgraph MEDIA["Processing"]
+        media["Template Renderer · Pillow<br/>Subtitle Builder · FFmpeg · QC"]
+    end
+
+    subgraph ST["Storage"]
+        db[("SQLite")]
+        files[("File Store")]
+    end
+
+    studio -- "brief, uploads, edits, approvals" --> api
+    api -- "progress and previews over SSE" --> studio
+    api -- "campaign, job, task and review rows" --> db
+    api <-- "uploads in, previews and downloads out" --> files
+    worker <-- "claim tasks, write status and QC results" --> db
+    worker <-- "prompt + BrandContextPack, ContentPlan JSON back" --> llm
+    worker <-- "image prompt, raw image back" --> imgp
+    worker <-- "voice line, WAV back" --> tts
+    worker -- "plan + raw assets" --> media
+    media -- "PNG, SRT, MP4, QC report" --> files
+
+    classDef fe fill:#E3F2FD,stroke:#1565C0,color:#0D47A1
+    classDef be fill:#EDE7F6,stroke:#5E35B1,color:#311B92
+    classDef ailocal fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef proc fill:#E0F7FA,stroke:#00838F,color:#004D40
+    classDef store fill:#ECEFF1,stroke:#455A64,color:#263238
+
+    class studio fe
+    class api,worker be
+    class llm,imgp,tts ailocal
+    class media proc
+    class db,files store
+    style FE fill:#F5FAFF,stroke:#1565C0
+    style BE fill:#FAF8FF,stroke:#5E35B1
+    style AI fill:#F5FBF5,stroke:#2E7D32
+    style MEDIA fill:#F3FCFD,stroke:#00838F
+    style ST fill:#F7F9FA,stroke:#455A64

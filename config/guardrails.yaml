@@ -1,0 +1,13 @@
+# Global guardrail rules. Per-brand rules live in the brand profile.
+# See docs/architecture/agent-core.md, section 4.
+
+bangla_min_share: 0.6          # share of letters in U+0980–U+09FF for Bangla copy
+claims_blocked: [guaranteed, "100%", best, "১০০%", গ্যারান্টি, সেরা]
+banned_words: []               # global; brands add their own
+image_prompt_must_contain: "no text"
+slot_limits: {headline: 60, subline: 110, cta: 40}
+quota_guard_share: 0.9         # stop at 90% of a free allocation
+paid_spend_cap: 0              # no paid calls unless a brand opts in
+hosted_adapters: [cloudflare_flux_schnell, hf_inference]
+max_repairs: 2
+max_auto_regenerations: 2

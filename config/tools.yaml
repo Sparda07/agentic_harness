@@ -1,0 +1,88 @@
+# Tool Registry defaults. See docs/architecture/agent-core.md, section 1.
+# Overrides made in the Management Console are stored in the SETTING table, not here.
+# Anything that is not listed here cannot run.
+
+plan.concepts:
+  version: 1
+  description: Three creative concepts for the brief; the best one is picked
+  input: PlanInput
+  output: ConceptSet
+  lane: llm
+  timeout_s: {local: 600}
+  retry: {transient: 3, backoff_s: [30, 120, 600], invalid_output: 2}
+  adapters: [ollama_planner]
+  sends_out: nothing
+  cost_unit: tokens
+  cache_key: []
+  permission: auto
+
+plan.details:
+  version: 1
+  description: Headline, subline, call to action, caption, hashtags and image prompt per post
+  input: PlanInput
+  output: ContentPlan
+  lane: llm
+  timeout_s: {local: 600}
+  retry: {transient: 3, backoff_s: [30, 120, 600], invalid_output: 2}
+  adapters: [ollama_planner]
+  sends_out: nothing
+  cost_unit: tokens
+  cache_key: []
+  permission: auto
+
+plan.repair:
+  version: 1
+  description: Fix a plan from the validator's exact error list
+  input: RepairInput
+  output: ContentPlan
+  lane: llm
+  timeout_s: {local: 600}
+  retry: {transient: 3, backoff_s: [30, 120, 600]}
+  adapters: [ollama_planner]
+  sends_out: nothing
+  cost_unit: tokens
+  cache_key: []
+  permission: auto
+
+image.background:
+  version: 1
+  description: Background picture with no text, for a template
+  input: ImageBackgroundInput        # Pydantic model
+  output: ImageAsset
+  lane: net                          # cpu when the local generator is used
+  timeout_s: {hosted: 60, local: 300}
+  retry: {transient: 3, backoff_s: [30, 120, 600], on_quota: next_adapter}
+  adapters: [cloudflare_flux_schnell, hf_inference, local_cpu_sd15_lcm, template_background]
+  adapter_permissions: {local_cpu_sd15_lcm: disabled}
+  sends_out: image_prompt
+  cost_unit: {cloudflare_flux_schnell: neurons, hf_inference: credit}
+  cache_key: [prompt, negative_prompt, model, size, seed]
+  permission: auto
+
+image.compose:
+  version: 1
+  description: Crop the background, place logo and text with the brand template, render each size
+  input: ImageComposeInput
+  output: ComposeResult
+  lane: light
+  timeout_s: {local: 120}
+  retry: {transient: 3, backoff_s: [30, 120, 600]}
+  adapters: [template_renderer_edge]
+  sends_out: nothing
+  cost_unit: none
+  cache_key: []
+  permission: auto
+
+qc.image:
+  version: 1
+  description: Automated image checks before human review
+  input: QCInput
+  output: QCReport
+  lane: light
+  timeout_s: {local: 60}
+  retry: {transient: 3, backoff_s: [30, 120, 600]}
+  adapters: [qc_engine]
+  sends_out: nothing
+  cost_unit: none
+  cache_key: []
+  permission: auto

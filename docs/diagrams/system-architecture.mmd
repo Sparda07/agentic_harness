@@ -1,0 +1,91 @@
+flowchart LR
+    %% High-level system architecture. Explained in docs/architecture/high-level-architecture.md
+    user(["Content team"])
+
+    subgraph FE["Frontend · runs locally"]
+        studio["Content Studio<br/>Next.js · TypeScript · Tailwind"]
+        mgmt["Management Console<br/>part of the Studio"]
+    end
+
+    subgraph BE["Backend · runs locally · Python"]
+        api["API Server<br/>FastAPI"]
+        orch["Orchestrator"]
+        worker["Job Worker"]
+        router["Image Provider Router"]
+    end
+
+    subgraph CORE["Agent core · backend modules"]
+        reg["Tool Registry"]
+        guard["Guardrail Engine"]
+        ctx["Context Manager"]
+        gw["Model Gateway"]
+    end
+
+    subgraph AIL["Local AI engines"]
+        ollama["Ollama<br/>Qwen3 4B"]
+        piper["Voice Engine<br/>Piper TTS"]
+        whisper["faster-whisper<br/>optional"]
+        localgen["Local CPU Generator<br/>optional · slow"]
+    end
+
+    subgraph PROC["Local processing"]
+        render["Template Renderer<br/>HTML to PNG"]
+        pillow["Image Processor<br/>Pillow"]
+        subs["Subtitle Builder"]
+        ffmpeg["Video Composer<br/>FFmpeg"]
+        qc["QC Engine"]
+    end
+
+    subgraph CLOUD["Hosted services · optional · data leaves the machine"]
+        cf["Cloudflare Workers AI<br/>free daily allocation"]
+        hf["Hugging Face<br/>Inference Providers"]
+        paid["Paid providers<br/>opt-in upgrade"]
+    end
+
+    subgraph ST["Local storage"]
+        db[("SQLite<br/>app data · job queue · traces")]
+        files[("File Store<br/>brands · uploads · jobs · library")]
+    end
+
+    user --> studio
+    studio -- "REST + SSE" --> api
+    mgmt -- "settings, usage, traces" --> api
+    api -- "create job" --> orch
+    orch -- "recipes" --> reg
+    orch -- "task graph" --> db
+    api -- "campaigns, brands, reviews, settings" --> db
+    api -- "previews, downloads" --> files
+    worker -- "claim tasks, report status" --> db
+    worker -- "run tool" --> reg
+    worker -- "check before and after" --> guard
+    worker -- "LLM prompts" --> ctx
+    ctx --> gw
+    gw -- "text, voice" --> AIL
+    reg -- "image tools" --> router
+    router -. "fallback" .-> localgen
+    router -. "HTTPS" .-> CLOUD
+    reg -- "render, compose, check" --> PROC
+    PROC -- "PNG, WAV, MP4, reports" --> files
+
+    classDef fe fill:#E3F2FD,stroke:#1565C0,color:#0D47A1
+    classDef be fill:#EDE7F6,stroke:#5E35B1,color:#311B92
+    classDef ailocal fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef proc fill:#E0F7FA,stroke:#00838F,color:#004D40
+    classDef store fill:#ECEFF1,stroke:#455A64,color:#263238
+    classDef hosted fill:#FFF3E0,stroke:#E65100,color:#BF360C,stroke-dasharray:5 5
+    classDef human fill:#FCE4EC,stroke:#AD1457,color:#880E4F
+
+    class user human
+    class studio,mgmt fe
+    class api,orch,worker,router,reg,guard,ctx,gw be
+    class ollama,piper,whisper,localgen ailocal
+    class render,pillow,subs,ffmpeg,qc proc
+    class cf,hf,paid hosted
+    class db,files store
+    style FE fill:#F5FAFF,stroke:#1565C0
+    style BE fill:#FAF8FF,stroke:#5E35B1
+    style CORE fill:#F6F2FF,stroke:#5E35B1,stroke-width:2px
+    style AIL fill:#F5FBF5,stroke:#2E7D32
+    style PROC fill:#F3FCFD,stroke:#00838F
+    style ST fill:#F7F9FA,stroke:#455A64
+    style CLOUD fill:#FFFBF5,stroke:#E65100,stroke-dasharray:6 4

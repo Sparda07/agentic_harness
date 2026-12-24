@@ -1,0 +1,41 @@
+flowchart LR
+    %% Example task graph for one campaign with one post, one reel and captions. Explained in docs/workflows/complete-content-workflow.md
+    plan["plan.concepts<br/>plan.details<br/>lane: llm"]
+    tx["text.captions<br/>lane: llm"]
+    qt["qc.text<br/>lane: light"]
+    ib["image.background<br/>lane: net"]
+    ic["image.compose<br/>lane: light"]
+    qi["qc.image<br/>lane: light"]
+    rb["reel.scene_visuals ×4<br/>lane: net"]
+    rv["reel.voice ×4<br/>lane: light"]
+    rt["reel.timing<br/>lane: light"]
+    rs["reel.subtitles<br/>lane: light"]
+    ra["reel.audio_mix<br/>lane: cpu"]
+    rm["reel.scene_motion ×4<br/>lane: cpu"]
+    rc["reel.compose<br/>lane: cpu"]
+    qr["qc.reel<br/>lane: light"]
+
+    plan --> tx
+    tx --> qt
+    plan --> ib
+    ib --> ic
+    ic --> qi
+    plan --> rb
+    plan --> rv
+    rv --> rt
+    rb --> rm
+    rt --> rm
+    rt --> rs
+    rt --> ra
+    rm --> rc
+    rs --> rc
+    ra --> rc
+    rc --> qr
+
+    classDef ailocal fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef hosted fill:#FFF3E0,stroke:#E65100,color:#BF360C,stroke-dasharray:5 5
+    classDef proc fill:#E0F7FA,stroke:#00838F,color:#004D40
+
+    class plan,tx ailocal
+    class ib,rb hosted
+    class qt,ic,qi,rv,rt,rs,ra,rm,rc,qr proc

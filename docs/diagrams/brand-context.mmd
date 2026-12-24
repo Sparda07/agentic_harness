@@ -1,0 +1,38 @@
+flowchart LR
+    %% How brand context reaches each engine. Explained in docs/workflows/complete-content-workflow.md
+    subgraph PROFILE["Brand profile · stored locally"]
+        voice["Voice and tone rules"]
+        visual["Logo · colors · fonts"]
+        vstyle["Preferred visual style"]
+        audience["Audience · products"]
+        examples["Approved past content"]
+        rules["Do and don't list"]
+    end
+
+    builder["Brand Context Builder<br/>select · trim · snapshot"]
+
+    llmpack["LLM pack<br/>about 800 tokens of text"]
+    imgpack["Image style pack<br/>style keywords + negatives"]
+    renderpack["Render pack<br/>logo files · hex colors · font files"]
+    qcpack["QC rules<br/>required logo · palette · banned words"]
+
+    ollama["Ollama planning"]
+    router["Image Provider Router"]
+    render["Template Renderer"]
+    qc["QC Engine"]
+
+    PROFILE --> builder
+    builder --> llmpack --> ollama
+    builder --> imgpack --> router
+    builder --> renderpack --> render
+    builder --> qcpack --> qc
+
+    classDef be fill:#EDE7F6,stroke:#5E35B1,color:#311B92
+    classDef ailocal fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef proc fill:#E0F7FA,stroke:#00838F,color:#004D40
+    classDef store fill:#ECEFF1,stroke:#455A64,color:#263238
+
+    class voice,visual,vstyle,audience,examples,rules store
+    class builder,llmpack,imgpack,renderpack,qcpack be
+    class ollama,router ailocal
+    class render,qc proc

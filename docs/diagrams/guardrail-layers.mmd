@@ -1,0 +1,45 @@
+flowchart TB
+    %% Guardrail checkpoints from brief to approval. Explained in docs/architecture/agent-core.md
+    input["Brief and uploads"]
+    g1["1 · Input check<br/>API Server"]
+    plan["LLM answer"]
+    g2["2 · Plan check<br/>every LLM answer"]
+    g3["3 · Tool check<br/>every tool call"]
+    run["Tool runs"]
+    g4["4 · Output check<br/>QC Engine"]
+    g5["5 · Human review<br/>Content Studio"]
+    lib[("Asset Library")]
+
+    r1["Rejected with<br/>field messages"]
+    r2["Repair, max 2<br/>then manual form"]
+    r3["Refused: next<br/>adapter or fallback"]
+    r4["Regenerate, max 2<br/>then flagged"]
+
+    input --> g1
+    g1 -- "pass" --> plan
+    g1 -- "fail" --> r1
+    plan --> g2
+    g2 -- "pass" --> g3
+    g2 -- "fail" --> r2
+    g3 -- "allowed" --> run
+    g3 -- "refused" --> r3
+    run --> g4
+    g4 -- "pass or warn" --> g5
+    g4 -- "block" --> r4
+    g5 -- "approve" --> lib
+
+    classDef fe fill:#E3F2FD,stroke:#1565C0,color:#0D47A1
+    classDef be fill:#EDE7F6,stroke:#5E35B1,color:#311B92
+    classDef ailocal fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef proc fill:#E0F7FA,stroke:#00838F,color:#004D40
+    classDef store fill:#ECEFF1,stroke:#455A64,color:#263238
+    classDef human fill:#FCE4EC,stroke:#AD1457,color:#880E4F
+    classDef fail fill:#FFEBEE,stroke:#C62828,color:#B71C1C
+
+    class input fe
+    class g1,g2,g3 be
+    class plan ailocal
+    class run,g4 proc
+    class g5 human
+    class lib store
+    class r1,r2,r3,r4 fail

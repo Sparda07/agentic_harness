@@ -1,0 +1,48 @@
+flowchart TD
+    %% Background job processing and error handling loop. Explained in docs/workflows/error-handling-workflow.md
+    poll["Worker loop<br/>every 1 to 2 s"]
+    claim{"Claimable task?<br/>queued · lane free · RAM ok"}
+    lease["Claim with lease<br/>one atomic UPDATE"]
+    run["Run task handler<br/>heartbeat every 15 s"]
+    cancel{"Cancel<br/>requested?"}
+    res{"Result"}
+    ok["Write outputs atomically<br/>status succeeded"]
+    next["Release dependent tasks"]
+    kind{"Error kind"}
+    att{"Attempts<br/>left?"}
+    backoff["status retry_wait<br/>backoff 30 s · 2 min · 10 min"]
+    fb{"Fallback<br/>available?"}
+    usefb["Switch to next provider<br/>or simplified mode"]
+    fail["status failed<br/>reason shown in Studio"]
+    stop["Stop subprocess<br/>delete temp files<br/>status cancelled"]
+
+    poll --> claim
+    claim -- "no" --> poll
+    claim -- "yes" --> lease
+    lease --> run
+    run --> cancel
+    cancel -- "yes" --> stop
+    stop --> poll
+    cancel -- "no" --> res
+    res -- "success" --> ok
+    ok --> next
+    next --> poll
+    res -- "error" --> kind
+    kind -- "transient: timeout, 5xx" --> att
+    kind -- "quota or rate limit" --> fb
+    kind -- "permanent: bad input, bug" --> fail
+    att -- "yes" --> backoff
+    backoff --> poll
+    att -- "no" --> fb
+    fb -- "yes" --> usefb
+    usefb --> run
+    fb -- "no" --> fail
+    fail --> poll
+
+    classDef be fill:#EDE7F6,stroke:#5E35B1,color:#311B92
+    classDef proc fill:#E0F7FA,stroke:#00838F,color:#004D40
+    classDef fail fill:#FFEBEE,stroke:#C62828,color:#B71C1C
+
+    class poll,claim,lease,run,cancel,res,next be
+    class ok proc
+    class kind,att,backoff,fb,usefb,fail,stop fail

@@ -1,0 +1,4 @@
+# Recipe for a static social post. Each step is a registered tool name.
+name: image_post
+plan: [plan.concepts, plan.details]
+per_deliverable: [image.background, image.compose, qc.image]

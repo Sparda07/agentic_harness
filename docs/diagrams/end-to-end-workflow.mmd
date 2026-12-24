@@ -1,0 +1,59 @@
+flowchart TD
+    %% Complete end-to-end content workflow, stages 1 to 8. Explained in docs/workflows/complete-content-workflow.md
+    s1["1 · Campaign brief<br/>entered in Content Studio"]
+    s2["2 · Brand profile loaded<br/>BrandContextPack built"]
+    s3["3 · AI content planning<br/>Ollama returns ContentPlan JSON"]
+    v3{"Plan valid?<br/>schema + brand rules"}
+    fix["Repair prompt<br/>max 2 attempts"]
+    tpl["Fallback plan<br/>template copy + manual edit"]
+    s4["4 · Orchestrator<br/>one task graph per deliverable"]
+    a["A · Static image pipeline"]
+    b["B · 20-second reel pipeline"]
+    c["C · Text-only pipeline<br/>captions · hashtags · scripts"]
+    s7["7 · Quality control<br/>automated checks"]
+    qcok{"Blocking checks<br/>pass?"}
+    regen["Auto-regenerate<br/>failed part, max 2"]
+    s8["8 · Review in Content Studio<br/>preview · edit · regenerate"]
+    hum{"Human decision"}
+    edit["Apply edit<br/>re-render affected parts"]
+    lib[("Asset Library<br/>approved, downloadable")]
+    rej["Rejected<br/>kept for history"]
+
+    s1 --> s2 --> s3 --> v3
+    v3 -- "no" --> fix
+    fix -- "retry" --> s3
+    fix -- "still invalid" --> tpl
+    tpl --> s4
+    v3 -- "yes" --> s4
+    s4 --> a
+    s4 --> b
+    s4 --> c
+    a --> s7
+    b --> s7
+    c --> s7
+    s7 --> qcok
+    qcok -- "no" --> regen
+    regen --> s4
+    qcok -- "yes, or attempts used up" --> s8
+    s8 --> hum
+    hum -- "approve" --> lib
+    hum -- "edit" --> edit
+    edit --> s7
+    hum -- "regenerate" --> regen
+    hum -- "reject" --> rej
+
+    classDef fe fill:#E3F2FD,stroke:#1565C0,color:#0D47A1
+    classDef be fill:#EDE7F6,stroke:#5E35B1,color:#311B92
+    classDef ailocal fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef proc fill:#E0F7FA,stroke:#00838F,color:#004D40
+    classDef store fill:#ECEFF1,stroke:#455A64,color:#263238
+    classDef human fill:#FCE4EC,stroke:#AD1457,color:#880E4F
+    classDef fail fill:#FFEBEE,stroke:#C62828,color:#B71C1C
+
+    class s1,s8 fe
+    class s2,s4 be
+    class s3 ailocal
+    class a,b,c,s7,edit proc
+    class lib store
+    class hum human
+    class fix,tpl,regen,rej fail

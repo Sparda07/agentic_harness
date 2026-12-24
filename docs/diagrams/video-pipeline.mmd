@@ -1,0 +1,47 @@
+flowchart TD
+    %% 20-second reel generation workflow, steps 1 to 12. Explained in docs/workflows/reel-generation-workflow.md
+    script["1 · Receive campaign script<br/>from ContentPlan"]
+    board["2 · Storyboard<br/>target duration per scene"]
+    split["3 · Split into four scenes<br/>hook · product · benefits · CTA"]
+    assets["4 · Scene visuals<br/>image pipeline or uploads"]
+    vo["5 · Voiceover per scene<br/>Piper TTS to WAV"]
+    timing["Timing plan<br/>fit scenes to 20 s around<br/>measured voice lengths"]
+    subs["6 · Subtitles<br/>one cue per phrase, voice-timed"]
+    lib[("Music Library<br/>licensed tracks")]
+    mix["7 · Audio mix<br/>voice + music, ducked, normalized"]
+    motion["8 · Motion + transitions<br/>slow zoom or pan · 0.4 s crossfades"]
+    brand["9 · Brand layer<br/>logo · colors · CTA end card"]
+    mux["10 · FFmpeg composition<br/>video + audio + subtitles"]
+    val{"11 · Validate<br/>20 s ± 0.1 · 1080×1920 · audio"}
+    out[("12 · Final MP4<br/>H.264 + AAC")]
+    fixr["Fix timing or shorten script<br/>re-render once, validate again"]
+
+    script --> board
+    board --> split
+    split --> assets
+    split --> vo
+    vo -- "measured durations" --> timing
+    assets --> motion
+    timing --> motion
+    timing --> subs
+    timing --> mix
+    lib --> mix
+    motion --> brand
+    brand --> mux
+    subs --> mux
+    mix --> mux
+    mux --> val
+    val -- "pass" --> out
+    val -- "fail" --> fixr
+
+    classDef be fill:#EDE7F6,stroke:#5E35B1,color:#311B92
+    classDef ailocal fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef proc fill:#E0F7FA,stroke:#00838F,color:#004D40
+    classDef store fill:#ECEFF1,stroke:#455A64,color:#263238
+    classDef fail fill:#FFEBEE,stroke:#C62828,color:#B71C1C
+
+    class script,board,split,timing be
+    class vo ailocal
+    class assets,motion,brand,subs,mix,mux,val proc
+    class lib,out store
+    class fixr fail

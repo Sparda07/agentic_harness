@@ -1,0 +1,34 @@
+# Model for each role. Code asks for a role, never a model name.
+# See docs/architecture/agent-core.md, section 2.
+roles:
+  planner:
+    engine: ollama
+    model: qwen3:4b
+    options: {temperature: 0.4, num_ctx: 8192, num_predict: 1200}
+    think: false
+    timeout_s: 900
+    keep_alive: 10m
+    license: Apache-2.0
+    ram_gb: "3-4"
+    hosted: planner_hosted       # tried first when the brand's data policy is hosted_all
+    note: Local planner and writer, English and Bangla; thinking mode off. Used offline, over quota, or for local_only brands
+  planner_hosted:
+    engine: cloudflare
+    provider: cloudflare_llm     # counts against the shared Workers AI allocation (providers.yaml)
+    model: "@cf/google/gemma-4-26b-a4b-it"
+    options: {temperature: 0.4, max_tokens: 1200}
+    think: false
+    timeout_s: 60
+    # Only used when Cloudflare does not report neurons. Gemma 3 12B's published rate as a high stand-in;
+    # a measured Gemma 4 call (142 in / 104 out tokens) reported 4 neurons.
+    neurons_per_m_tokens: {in: 31371, out: 50560}
+    note: Hosted planner (about 5 s a call, checked 24 Dec 2026). Brief and brand facts leave the laptop
+  speech:
+    engine: cloudflare
+    provider: cloudflare_speech
+    model: "@cf/openai/whisper-large-v3-turbo"
+    language: bn
+    initial_prompt: "পোস্ট বানাও, ছবি, হেডলাইন, ক্যাপশন, ব্র্যান্ড, ফেসবুক, ইনস্টাগ্রাম, সেভ করো।"
+    units_per_audio_minute: 46.63   # Cloudflare pricing page, checked 24 Dec 2026
+    timeout_s: 60
+    note: Voice commands. The recorded audio is sent to Cloudflare

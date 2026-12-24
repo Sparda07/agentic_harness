@@ -1,0 +1,20 @@
+gantt
+    %% Example 20-second storyboard. Explained in docs/workflows/reel-generation-workflow.md
+    title Example 20-second reel timeline
+    dateFormat ss
+    axisFormat %S s
+    section Scenes
+    1 Hook                 :s1, 00, 4s
+    2 Product showcase     :s2, after s1, 5s
+    3 Benefits             :s3, after s2, 6s
+    4 Call to action       :s4, after s3, 5s
+    section Voice
+    Hook line              :v1, 00, 3s
+    Product line           :v2, 04, 4s
+    Benefit lines          :v3, 09, 5s
+    CTA line               :v4, 15, 4s
+    section Overlay
+    Logo bug               :l1, 00, 15s
+    End card with logo     :l2, 15, 5s
+    section Music
+    Music bed, ducked      :m1, 00, 20s

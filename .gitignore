@@ -1,0 +1,28 @@
+# Secrets: never commit. The Cloudflare token lives in Windows Credential Manager.
+docs/aiapi.txt
+*.secret
+*.key
+.env
+.env.*
+
+# Runtime data: database, jobs, library, logs, process ids, brand assets and fonts
+data/
+
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Studio (studio/.gitignore covers node_modules, .next and env files too)
+studio/node_modules/
+studio/.next/
+
+# Local work notes
+.superpowers/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

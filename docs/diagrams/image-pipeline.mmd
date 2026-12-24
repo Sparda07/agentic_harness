@@ -1,0 +1,57 @@
+flowchart TD
+    %% Static image generation workflow with provider fallback. Explained in docs/workflows/image-generation-workflow.md
+    brief["Image deliverable<br/>from ContentPlan"]
+    src{"Visual source<br/>chosen in brief"}
+    prompt["Build image prompt<br/>plan prompt + brand style + negatives"]
+    router["Image Provider Router"]
+    p1["1 · Cloudflare Workers AI<br/>FLUX.1 schnell · free daily allocation"]
+    p2["2 · Hugging Face Inference Providers<br/>small monthly credits"]
+    p3["3 · Local CPU Generator<br/>SD 1.5 + LCM · slow · optional"]
+    p4["4 · Template-only background<br/>brand colors and patterns · no AI"]
+    upload["Product photo<br/>from brand library"]
+    cut["Background removal<br/>optional"]
+    fetch["Retrieve and verify<br/>decode · size · not blank"]
+    pil["Image Processor · Pillow<br/>crop to aspect · color · sharpen"]
+    tpl["Template Renderer<br/>logo · headline · CTA · Bangla and English type"]
+    resize["Export platform sizes<br/>1080×1080 · 1080×1350 · 1080×1920"]
+    qc{"Image QC"}
+    final[("Final image<br/>pending review")]
+    retry["New seed or next provider<br/>max 2"]
+
+    brief --> src
+    src -- "AI scene" --> prompt
+    prompt --> router
+    src -- "product photo" --> upload
+    upload --> cut
+    cut --> pil
+    src -- "template only" --> p4
+    router --> p1
+    p1 -. "quota used, error, timeout" .-> p2
+    p2 -. "unavailable" .-> p3
+    p3 -. "disabled or too slow" .-> p4
+    p1 --> fetch
+    p2 --> fetch
+    p3 --> fetch
+    p4 --> pil
+    fetch --> pil
+    pil --> tpl
+    tpl --> resize
+    resize --> qc
+    qc -- "pass" --> final
+    qc -- "fail: picture" --> retry
+    retry --> router
+    qc -- "fail: layout or text" --> tpl
+
+    classDef be fill:#EDE7F6,stroke:#5E35B1,color:#311B92
+    classDef ailocal fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef proc fill:#E0F7FA,stroke:#00838F,color:#004D40
+    classDef store fill:#ECEFF1,stroke:#455A64,color:#263238
+    classDef hosted fill:#FFF3E0,stroke:#E65100,color:#BF360C,stroke-dasharray:5 5
+    classDef fail fill:#FFEBEE,stroke:#C62828,color:#B71C1C
+
+    class brief,prompt,router be
+    class p1,p2 hosted
+    class p3 ailocal
+    class p4,upload,cut,fetch,pil,tpl,resize,qc proc
+    class final store
+    class retry fail

@@ -1,0 +1,128 @@
+erDiagram
+    %% Initial SQLite data model. Explained in docs/architecture/high-level-architecture.md
+    BRAND ||--o{ BRAND_ASSET : owns
+    BRAND ||--o{ CAMPAIGN : runs
+    CAMPAIGN ||--o{ JOB : triggers
+    JOB ||--o{ TASK : contains
+    TASK ||--o{ TASK_DEPENDENCY : "waits on"
+    JOB ||--o{ DELIVERABLE : produces
+    DELIVERABLE ||--o{ ASSET : "made of"
+    DELIVERABLE ||--o{ REVIEW_EVENT : records
+    TASK ||--o{ PROVIDER_CALL : logs
+    JOB ||--o{ GUARDRAIL_EVENT : "checked by"
+    BRAND ||--o{ FEEDBACK_NOTE : remembers
+    REVIEW_EVENT ||--o| FEEDBACK_NOTE : "may become"
+
+    BRAND {
+        string id PK
+        string company_name
+        string brand_name
+        int profile_version
+        json voice
+        json visual
+        json rules
+    }
+    BRAND_ASSET {
+        string id PK
+        string brand_id FK
+        string kind "logo, font, product_photo, music, template"
+        string path
+        string license_note
+    }
+    CAMPAIGN {
+        string id PK
+        string brand_id FK
+        json brief
+        string language
+        string platform
+    }
+    JOB {
+        string id PK
+        string campaign_id FK
+        string idempotency_key UK
+        json brand_snapshot
+        string status
+        bool cancel_requested
+    }
+    TASK {
+        string id PK
+        string job_id FK
+        string type
+        string lane
+        string status
+        int attempts
+        datetime lease_until
+        json input
+        json output
+        string error
+    }
+    TASK_DEPENDENCY {
+        string task_id FK
+        string depends_on_id FK
+    }
+    DELIVERABLE {
+        string id PK
+        string job_id FK
+        string kind "image, reel, text"
+        string status
+        json qc_report
+    }
+    ASSET {
+        string id PK
+        string deliverable_id FK
+        string path
+        string mime
+        int width
+        int height
+        float duration_s
+        string sha256
+    }
+    REVIEW_EVENT {
+        string id PK
+        string deliverable_id FK
+        string action
+        string note
+        datetime at
+    }
+    PROVIDER_CALL {
+        string id PK
+        string task_id FK
+        string provider
+        string model_version
+        string prompt_version
+        int tokens_in
+        int tokens_out
+        string prompt_ref
+        string outcome
+        int latency_ms
+        float units_used
+    }
+    GUARDRAIL_EVENT {
+        string id PK
+        string job_id FK
+        string task_id FK
+        string deliverable_id FK
+        string checkpoint "input, plan, tool, output, human"
+        string rule
+        string result "block, repair, warn, override"
+        json evidence
+        string override_reason
+        datetime at
+    }
+    FEEDBACK_NOTE {
+        string id PK
+        string brand_id FK
+        string review_event_id FK
+        string language
+        string platform
+        string kind "rule, example"
+        string text
+        bool active
+    }
+    SETTING {
+        string key PK
+        json value
+        json previous
+        string changed_by
+        datetime changed_at
+    }
