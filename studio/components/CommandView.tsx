@@ -12,8 +12,9 @@ const EXAMPLES = [
   "রহিম বেকারির নতুন চকলেট কেকের পোস্ট, ফোন 01712-345678",
   "ঈদের শুভেচ্ছা পোস্ট বানাও",
   "নতুন বছরের পোস্ট ইংরেজিতে, ২টা",
+  "ভর্তির ৪ স্লাইডের ক্যারোসেল বানাও, স্টোরিসহ",
 ];
-const FOLLOW_UPS = ["হেডলাইন ছোট করো", "ছবি বদলাও", "সেভ করো", "সবগুলো সেভ করো"];
+const FOLLOW_UPS = ["আরও সুন্দর করো", "ডিজাইন বদলাও", "ছবি বদলাও", "হেডলাইন ছোট করো", "স্টোরি সাইজও দাও", "সেভ করো"];
 
 function StatusLine() {
   const { data: h, error, reload } = useApi<Health>("/system/health");
@@ -35,6 +36,11 @@ function StatusLine() {
   );
 }
 
+// The command bar is sticky at the bottom and covers the last part of the list, so scroll to the end of the page
+// itself, not to the end of the list.
+const toEnd = (behavior: ScrollBehavior) =>
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior });
+
 export default function CommandView() {
   const chat = useChat();
   const [text, setText] = useState("");
@@ -42,14 +48,40 @@ export default function CommandView() {
   const [mic, setMic] = useState<"idle" | "recording" | "working">("idle");
   const recording = useRef<Recording | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const bottom = useRef<HTMLDivElement>(null);
   const { focus, messages } = chat;
+  // One card per job, under the newest message about it, so a follow-up's result is where the user is looking.
+  const cardAt = new Map<string, string>();
+  for (const m of messages) if (m.job_id) cardAt.set(m.job_id, m.id);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    toEnd("smooth");
   }, [messages.length, pending]);
 
+  // A post card grows after it loads (picture, text, buttons). Keep the newest reply in view while it does,
+  // unless the user has scrolled up to read something; sending a command sticks to the bottom again.
+  const list = useRef<HTMLDivElement>(null);
+  const stick = useRef(true);
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 150;
+      if (window.scrollY < lastY - 10 && !atBottom) stick.current = false;
+      if (atBottom) stick.current = true;
+      lastY = window.scrollY;
+    };
+    const grown = new ResizeObserver(() => {
+      if (stick.current) toEnd("instant");
+    });
+    if (list.current) grown.observe(list.current);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      grown.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
   function say(m: Omit<Msg, "id">) {
+    if (m.role === "user") stick.current = true;
     updateChat((c) => ({ ...c, messages: [...c.messages, { id: newId(), ...m }] }));
   }
 
@@ -64,7 +96,8 @@ export default function CommandView() {
         method: "POST",
         json: { text: command, command_id: newId(), job_id: focus.job_id, deliverable_id: focus.deliverable_id, brand_id: focus.brand_id },
       });
-      say({ role: "harness", text: r.reply, job_id: r.action === "make_posts" ? r.job_id : null, action: r.action,
+      // Every reply about a job carries it, so the post card moves down under the newest reply.
+      say({ role: "harness", text: r.reply, job_id: r.job_id ?? null, action: r.action,
         brand_id: r.brand_id, brand_name: r.brand_name });
       updateChat((c) => {
         const newJob = !!r.job_id && r.job_id !== c.focus.job_id;
@@ -122,8 +155,11 @@ export default function CommandView() {
     }
     say({ role: "user", text: `📎 লোগো: ${file.name}` });
     try {
-      await api(`/brands/${brand}/logo`, { method: "POST", body: file, headers: { "Content-Type": file.type || "image/png" } });
-      say({ role: "harness", text: "লোগো যোগ হলো। পরের পোস্ট থেকে লোগো বসবে।" });
+      const r = await api<{ colors_from_logo?: Record<string, string> | null }>(`/brands/${brand}/logo`,
+        { method: "POST", body: file, headers: { "Content-Type": file.type || "image/png" } });
+      say({ role: "harness", text: r?.colors_from_logo
+        ? "লোগো যোগ হলো, আর লোগোর রং দেখে ব্র্যান্ডের রংও ঠিক করে দিলাম। পরের পোস্ট থেকে দেখা যাবে। রং বদলাতে চাইলে বলুন, যেমন \"রং নীল করো\"।"
+        : "লোগো যোগ হলো। পরের পোস্ট থেকে লোগো বসবে।" });
     } catch (e) {
       say({ role: "harness", text: errorText(e), error: true });
     }
@@ -133,7 +169,7 @@ export default function CommandView() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-4xl flex-col">
-      <div className="flex-1 space-y-4 pb-4">
+      <div ref={list} className="flex-1 space-y-4 pb-4">
         {messages.length === 0 && (
           <div className="rounded-2xl border border-line bg-white p-6 text-center">
             <h1 className="text-xl font-bold">কী বানাতে চান?</h1>
@@ -151,7 +187,7 @@ export default function CommandView() {
               ? "max-w-[80%] rounded-2xl rounded-br-sm bg-brand px-4 py-2 text-white"
               : `rounded-2xl rounded-bl-sm border px-4 py-3 ${m.error ? "border-red-200 bg-red-50 text-red-800" : "border-line bg-white"}`}>
               <p className="whitespace-pre-line text-sm">{m.text}</p>
-              {m.job_id && (
+              {m.job_id && cardAt.get(m.job_id) === m.id && (
                 <JobCard jobId={m.job_id} live={m.job_id === focus.job_id} focusId={focus.deliverable_id}
                   onFocus={(did) => updateChat((c) => ({ ...c, focus: { ...c.focus, job_id: m.job_id, deliverable_id: did, brand_id: m.brand_id ?? c.focus.brand_id } }))} />
               )}
@@ -159,7 +195,6 @@ export default function CommandView() {
           </div>
         ))}
         {pending && <p className="text-sm text-muted">ভাবছি…</p>}
-        <div ref={bottom} />
       </div>
 
       <div className="sticky bottom-0 space-y-2 border-t border-line bg-paper/95 pb-4 pt-3 backdrop-blur">

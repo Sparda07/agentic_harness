@@ -8,6 +8,7 @@ from harness import filestore
 from harness.brand import context_builder, profile
 from harness.core.registry import TaskContext, load
 from harness.models import CampaignBrief
+from harness.render import templates
 from harness.render.renderer import LayoutReport
 from harness.tools import image as image_tools
 from scripts import seed_su_brand
@@ -26,8 +27,8 @@ class FakeRenderer:
     def render(self, template_id, slots, render_pack, size, out, background_path):
         self.calls.append({"template_id": template_id, "slots": slots, "size": size, "out": out,
                            "background": background_path})
-        with Image.open(background_path) as bg:
-            assert bg.size == tuple(size)  # the picture is cropped to each size, never stretched
+        with Image.open(background_path) as bg:  # cropped to the design's picture area at each size, never stretched
+            assert bg.size == templates.picture_box(template_id, *size)
         out.parent.mkdir(parents=True, exist_ok=True)
         Image.new("RGB", size, (40, 50, 120)).save(out)
         return LayoutReport(overflow=self.overflow, font_sizes={"headline": 78}, min_sizes={"headline": 40},
@@ -109,3 +110,47 @@ def test_missing_background_is_an_error(setup, conn):
     conn.execute("UPDATE deliverable SET background=NULL WHERE id='d1'")
     with pytest.raises(RuntimeError, match="background"):
         image_tools.image_compose(ctx, {"deliverable_id": "d1"})
+
+
+def _respec(conn, spec, **changes):
+    conn.execute("UPDATE deliverable SET spec=? WHERE id='d1'", (json.dumps({**spec, **changes}),))
+
+
+def test_the_post_uses_the_design_its_spec_names(setup, conn):
+    ctx, renderer, spec = setup
+    _respec(conn, spec, template_id="post_split")
+    out = image_tools.image_compose(ctx, {"deliverable_id": "d1"})
+    assert {c["template_id"] for c in renderer.calls} == {"post_split"} and out["template_id"] == "post_split"
+    with Image.open(renderer.calls[0]["background"]) as bg:
+        assert bg.size == (1080, 756)  # split: the picture fills the top part only
+
+
+def test_an_unknown_design_falls_back_to_classic(setup, conn):
+    ctx, renderer, spec = setup
+    _respec(conn, spec, template_id="nope")
+    image_tools.image_compose(ctx, {"deliverable_id": "d1"})
+    assert {c["template_id"] for c in renderer.calls} == {"post_classic"}
+
+
+def test_story_adds_a_tall_size_with_a_square_picture(setup, conn):
+    ctx, renderer, spec = setup
+    _respec(conn, spec, story=True)
+    out = image_tools.image_compose(ctx, {"deliverable_id": "d1"})
+    assert renderer.calls[-1]["size"] == (1080, 1920)
+    assert any(p.replace("\\", "/").endswith("/story_1080x1920.png") for p in out["files"])
+    with Image.open(renderer.calls[-1]["background"]) as bg:
+        assert bg.size == (1080, 1080)
+
+
+@pytest.mark.parametrize("language, badge", [("bn", "২/৩"), ("en", "2/3")])
+def test_a_carousel_slide_shows_its_number(setup, conn, language, badge):
+    ctx, renderer, spec = setup
+    _respec(conn, spec, slide=2, slides=3, language=language)
+    image_tools.image_compose(ctx, {"deliverable_id": "d1"})
+    assert renderer.calls[0]["slots"]["badge"] == badge
+
+
+def test_a_single_post_has_no_badge(setup):
+    ctx, renderer, _ = setup
+    image_tools.image_compose(ctx, {"deliverable_id": "d1"})
+    assert renderer.calls[0]["slots"].get("badge", "") == ""

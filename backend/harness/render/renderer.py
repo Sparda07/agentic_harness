@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from harness import settings
+from harness.render import templates
 
 WEIGHTS = {"thin": 100, "extralight": 200, "light": 300, "regular": 400, "medium": 500,
            "semibold": 600, "bold": 700, "extrabold": 800, "black": 900}
@@ -123,7 +124,8 @@ class Renderer:
                 "logo_light": _uri(render_pack.get("logo_light")),
                 "logo_dark": _uri(render_pack.get("logo_dark"))}
         data = {"size": [width, height], "slots": all_slots, "pack": pack, "limits": limits,
-                "safe": safe_zone(width, height), "background": _uri(background_path)}
+                "safe": safe_zone(width, height), "background": _uri(background_path),
+                "picture": list(templates.picture_box(template_id, width, height))}
         html = self._page_html(template_id, data, _font_faces(render_pack.get("fonts", {})))
         for attempt in (1, 2):
             try:

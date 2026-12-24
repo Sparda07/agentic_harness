@@ -24,11 +24,15 @@ action from the template.
 | "সোনারগাঁও ইউনিভার্সিটির ভর্তির ২টা পোস্ট বানাও" | চেনা ব্র্যান্ডের লোগো, রং আর তথ্য দিয়ে ২টা পোস্ট |
 | "হেডলাইন ছোট করো" · "হেডলাইনে "২৮টি ক্লাব" রাখো" | শুধু লেখা বদলাবে, ছবি একই থাকবে |
 | "ছবি বদলাও" · "২ নম্বরটার ছবি বদলাও" | নতুন AI ছবি |
+| "আরও সুন্দর করো" · "অন্যভাবে দেখাও" | আরও ২টা বিকল্প: একই লেখা, অন্য ডিজাইন, নতুন ছবি। একটা সেভ করলে বাকিগুলো সরে যায় |
+| "ডিজাইন বদলাও" · "বোল্ড ডিজাইনে দাও" · "স্প্লিট ডিজাইন করো" | ডিজাইন বদলাবে, ছবি একই থাকবে |
+| "স্টোরি সাইজও দাও" · "স্টোরি সাইজ বাদ দাও" | 1080×1920 Story ফাইল যোগ বা বাদ |
+| "ভর্তির ৪ স্লাইডের ক্যারোসেল বানাও, স্টোরিসহ, বোল্ড ডিজাইনে" | ২–৫ স্লাইডের ক্যারোসেল (কোণে ১/৪, ২/৪…); ক্যাপশন শুধু প্রথম স্লাইডে |
 | "সেভ করো" · "সবগুলো সেভ করো" | অনুমোদন; ফাইল লাইব্রেরিতে যাবে |
 | "২ নম্বরটা বাদ দাও" · "থামাও" · "কতদূর?" | বাদ / কাজ বন্ধ / অবস্থা |
 | "রহিম বেকারির রং লাল করো" · "ফুটারে www.rahim.com দাও" | ব্র্যান্ডের সেটিং বদলাবে |
 | "রহিম বেকারির লেখা অনলাইনে পাঠিও না" | ওই ব্র্যান্ডের লেখা এই ল্যাপটপেই তৈরি হবে (ধীর) |
-| 📎 চেপে ছবি দিন | যে ব্র্যান্ড নিয়ে কথা হচ্ছে তার লোগো |
+| 📎 চেপে ছবি দিন | যে ব্র্যান্ড নিয়ে কথা হচ্ছে তার লোগো; ব্র্যান্ড এখনো শুরুর রঙে থাকলে লোগো থেকে রংও নেবে |
 
 প্রতিটা পোস্ট কার্ডে সেভ / নতুন ছবি / বাদ / ক্যাপশন কপি বোতাম আর ZIP ডাউনলোড আছে। সব ঘর পূরণ করে ব্রিফ দিতে
 চাইলে "বিস্তারিত ফর্ম" (`/new`)।
@@ -54,6 +58,9 @@ Measured on this laptop through the Studio, 24 Dec 2026:
 | New post, from command to finished picture | 21–37 s |
 | Change the text | about 10 s |
 | New picture | about 9 s |
+| Two alternatives ("আরও সুন্দর করো") | about 15 s (two new pictures) |
+| Change the design or add the Story size | about 5–6 s (the picture is kept) |
+| Carousel of 2 slides | about 27 s |
 | Approve | about 1 s |
 | Same post with the local model only (offline, or a brand kept on the laptop) | about 5–6 min |
 
@@ -107,9 +114,14 @@ Cloudflare's current terms, not a promise; check the Workers AI pricing page if 
    fails, the job asks for the copy in a prefilled form.
 3. **Picture**: Cloudflare FLUX.1 schnell. If Cloudflare is unavailable, the allocation is used up or the brand
    is `local_only`, a brand-colour background is used and the reason is shown on the post.
-4. **Template**: Edge renders each platform size (1080×1350, 1080×1080, 1200×1200) from
-   `templates/post_classic`. The top-left chip shows the logo, or the brand name when there is no logo, or
-   nothing for unbranded posts. Text that does not fit at the minimum size is reported, never cut silently.
+4. **Template**: Edge renders each platform size (1080×1350, 1080×1080, 1200×1200, and 1080×1920 when the
+   Story size is on) from one of three designs in `templates/`: ক্লাসিক (`post_classic`, picture with words on a
+   brand gradient), বোল্ড (`post_bold`, big centred words on a colour veil) and স্প্লিট (`post_split`, picture on
+   top, words on a colour panel). Each design's `template.json` gives its Bangla name, the names a command may use
+   and where the picture goes; the picture is cropped to that area, never stretched. Pictures arrive as 1024
+   squares, so a Story shows a sharp square on top. The top-left chip shows the logo, or the brand name when there
+   is no logo, or nothing for unbranded posts. A carousel slide shows its number in the top-right badge. Text that
+   does not fit at the minimum size is reported, never cut silently.
 5. **QC**: file opens, exact size, picture not blank, logo or name visible, text fits, banned words, brand
    colours (warning). A blank picture gets up to two automatic new pictures; other problems are flagged.
 6. **Review**: by command or the card buttons. Approval copies the files, the caption and `provenance.json`
@@ -117,12 +129,18 @@ Cloudflare's current terms, not a promise; check the Workers AI pricing page if 
 
 Publishing is manual. Check each platform's current rules on labelling AI-generated images before posting.
 
+**Free allocation.** Cloudflare's free Workers AI allocation is 10,000 neurons a day, shared by copy, pictures and
+voice (check the current terms on Cloudflare's pricing page). One picture is about 58 neurons, so two alternatives
+use about 115 and a carousel uses one picture per slide. Design changes, Story size and text edits reuse the
+picture and use none. A post has at most six alternatives.
+
 ## Brands
 
 - **No brand** (`general`): made automatically; no logo or name on the picture, copy written for the topic only.
 - **New brand from a name**: say the name in a command. Colours start as navy/blue/yellow; phone numbers and web
   addresses in the sentence become confirmed facts and the footer. Change anything later by command, or add a
-  logo with 📎.
+  logo with 📎: while the brand still has the starting colours, the logo's own colours become the brand colours
+  (main colour darkened until white text on it is readable). Colours you chose are never replaced by a logo.
 - **Sonargaon University** (`su`): seeded with its logo, colours, fonts and facts by
   `backend\scripts\seed_su_brand.py`.
 - A brand's banned words are refused in the brief itself, before any model runs.

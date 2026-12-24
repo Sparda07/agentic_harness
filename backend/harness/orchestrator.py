@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import random
 import sqlite3
 
 from harness import db, events, queue, settings
@@ -13,11 +14,17 @@ from harness.brand import profile as brand_profile
 from harness.brand.context_builder import build_packs
 from harness.core.guardrails import Guardrails
 from harness.core.registry import load, load_recipe
-from harness.models import CampaignBrief
-from harness.tools.plan import skeletons
+from harness.models import CampaignBrief, ImageDeliverableSpec
+from harness.render import templates
+from harness.tools.plan import deliverable_id as make_deliverable_id, skeletons
 
 RECIPE = "image_post"
 ACTIVE = ("waiting", "queued", "running", "retry_wait", "cancelling")
+MAX_VARIANTS = 6  # alternatives per post: each one is a new picture, and pictures use the free allocation
+
+
+class TooManyVariants(Exception):
+    pass
 
 
 class InputRejected(Exception):
@@ -152,6 +159,48 @@ def add_rerender(conn: sqlite3.Connection, job_id: str, deliverable_id: str) -> 
     """After a text edit: render and check again, keep the picture."""
     steps = load_recipe(RECIPE)["per_deliverable"]
     return _add_steps(conn, job_id, deliverable_id, steps[1:])
+
+
+def _spec_of(conn, did: str) -> ImageDeliverableSpec:
+    return ImageDeliverableSpec.model_validate_json(
+        conn.execute("SELECT spec FROM deliverable WHERE id=?", (did,)).fetchone()["spec"])
+
+
+def option_group(conn: sqlite3.Connection, deliverable_id: str) -> tuple[str, list[str]]:
+    """The first post and every alternative made of it: (first post's id, [its alternatives' ids])."""
+    row = conn.execute("SELECT job_id, spec FROM deliverable WHERE id=?", (deliverable_id,)).fetchone()
+    root = ImageDeliverableSpec.model_validate_json(row["spec"]).variant_of or deliverable_id
+    others = [r["id"] for r in conn.execute("SELECT id, spec FROM deliverable WHERE job_id=? ORDER BY created_at, id",
+                                            (row["job_id"],))
+              if json.loads(r["spec"]).get("variant_of") == root]
+    return root, others
+
+
+def add_variants(conn: sqlite3.Connection, job_id: str, deliverable_id: str, count: int = 2) -> list[str]:
+    """New alternatives of a post: the same words in the other designs, each on a new picture."""
+    from harness.tools.image import design_for
+
+    spec = _spec_of(conn, deliverable_id)
+    root, taken = option_group(conn, deliverable_id)
+    if len(taken) + count > MAX_VARIANTS:
+        raise TooManyVariants(f"This post already has {len(taken)} alternatives")
+    root_spec = _spec_of(conn, root)
+    job = conn.execute("SELECT brand_snapshot FROM job WHERE id=?", (job_id,)).fetchone()
+    pack = (db.loads(job["brand_snapshot"]) or {}).get("render_pack", {})
+    current = design_for(spec, pack)
+    designs = [t for t in templates.available() if t != current] or [current]
+    stamp, ids = db.now(), []
+    for i in range(count):
+        n = len(taken) + i + 1
+        alt = spec.model_copy(update={"id": f"{root_spec.id}-v{n}", "variant_of": root,
+                                      "template_id": designs[(len(taken) + i) % len(designs)]})
+        did = make_deliverable_id(job_id, alt.id)
+        conn.execute("INSERT INTO deliverable(id, job_id, kind, status, spec, created_at, updated_at) "
+                     "VALUES (?,?,?,?,?,?,?)", (did, job_id, "image", "generating", alt.model_dump_json(), stamp, stamp))
+        add_chain(conn, job_id, did, seed=random.randint(1, 2**31 - 1))
+        ids.append(did)
+    events.emit(conn, job_id, "deliverables_added", {"deliverable_ids": ids, "variant_of": root})
+    return ids
 
 
 def has_live_tasks(conn: sqlite3.Connection, deliverable_id: str) -> bool:

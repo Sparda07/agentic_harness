@@ -22,6 +22,14 @@ class CampaignBrief(BaseModel):
     locked_text: list[str] = Field(default_factory=list, description="Exact wording, used unchanged")
     visual_source: Literal["ai_scene", "template_only"] = "ai_scene"
     post_count: int = Field(default=1, ge=1, le=3)
+    carousel: int = Field(default=0, ge=0, le=5, description="Slides in one carousel post (2-5); 0 = single posts")
+    story: bool = Field(default=False, description="Also export each post as a 1080x1920 Story")
+    template_id: str = Field(default="", max_length=40, description="Design; empty means the brand's default")
+
+    @field_validator("carousel")
+    @classmethod
+    def no_one_slide_carousel(cls, v: int) -> int:
+        return 0 if v == 1 else v
 
     @field_validator("platforms")
     @classmethod
@@ -62,6 +70,11 @@ class ImageDeliverableSpec(BaseModel):
     negative_prompt: str = Field(default="", max_length=600)
     caption: str = Field(default="", max_length=3000)
     hashtags: list[str] = Field(default_factory=list)
+    template_id: str = Field(default="", max_length=40, description="Design; empty means the brand's default")
+    story: bool = Field(default=False, description="Also export a 1080x1920 Story")
+    variant_of: str = Field(default="", max_length=80, description="Deliverable this one is an alternative to")
+    slide: int = Field(default=0, ge=0, le=5, description="Carousel slide number, 1-based; 0 = not a carousel")
+    slides: int = Field(default=0, ge=0, le=5)
 
     def all_platforms(self) -> list[str]:
         return self.platforms or [self.platform]

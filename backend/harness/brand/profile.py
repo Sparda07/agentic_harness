@@ -123,6 +123,14 @@ def _new_id(conn: sqlite3.Connection, name: str) -> str:
     return candidate
 
 
+STARTING_COLOURS = ("#1F3A5F", "#3D5A80", "#F8BD23")  # a new brand until the user or its logo says otherwise
+
+
+def has_starting_colours(p: BrandProfile) -> bool:
+    c = p.visual.colors
+    return (c.primary, c.secondary, c.accent) == STARTING_COLOURS
+
+
 def create_simple(conn: sqlite3.Connection, name: str, facts: list[str] | None = None, footer: str = "",
                   audience: str = "", description: str = "") -> BrandProfile:
     """A usable brand from just a name; everything else has a sensible default and can be changed later."""
@@ -136,7 +144,7 @@ def create_simple(conn: sqlite3.Connection, name: str, facts: list[str] | None =
         id=_new_id(conn, name),
         identity=BrandIdentity(company_name=name, brand_name=name, description=description, products=[name],
                                facts=[f.strip() for f in facts or [] if f.strip()]),
-        visual=BrandVisual(**{**_visual("#1F3A5F", "#3D5A80").model_dump(), "footer": footer}),
+        visual=BrandVisual(**{**_visual(*STARTING_COLOURS[:2]).model_dump(), "footer": footer}),
         voice=BrandVoice(tone_words=["friendly", "clear"], emoji_policy="few, optional"),
         audience=audience,
         visual_style=BrandVisualStyle(style_words="clean modern photography, natural light", negative_words=NEGATIVE),

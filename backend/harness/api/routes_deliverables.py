@@ -18,11 +18,15 @@ from harness.api.deps import get_conn, one
 from harness.core.guardrails import Guardrails
 from harness.core.registry import load
 from harness.models import ContentPlan, Concept, ImageDeliverableSpec
+from harness.render import templates
 from harness.tools import plan as plan_tools
 from harness.api.routes_jobs import deliverable_summary
 
 router = APIRouter(tags=["deliverables"])
 EDITABLE = ("pending_review", "editing", "rejected", "failed")
+TEXT_FIELDS = ("headline", "subline", "cta", "caption", "hashtags")
+SKELETON_KEYS = ("id", "platform", "platforms", "size", "language", "visual_source", "template_id", "story",
+                 "variant_of", "slide", "slides")
 
 
 class Edit(BaseModel):
@@ -31,7 +35,13 @@ class Edit(BaseModel):
     cta: Optional[str] = None
     caption: Optional[str] = None
     hashtags: Optional[list[str]] = None
+    template_id: Optional[str] = Field(default=None, description="Design, one of templates.available()")
+    story: Optional[bool] = None
     remember: bool = False
+
+
+class Variants(BaseModel):
+    count: int = Field(default=2, ge=1, le=3)
 
 
 class Regenerate(BaseModel):
@@ -85,6 +95,9 @@ def edit(did: str, body: Edit, conn=Depends(get_conn)):
     changes = body.model_dump(exclude_none=True, exclude={"remember"})
     if not changes:
         raise HTTPException(422, {"errors": [{"field": "body", "message": "Nothing to change"}]})
+    if "template_id" in changes and changes["template_id"] not in templates.available():
+        raise HTTPException(422, {"errors": [{"field": "template_id", "message": "Unknown design. Choose one of: "
+                                              + ", ".join(templates.available())}]})
     try:
         spec = ImageDeliverableSpec.model_validate({**json.loads(row["spec"]), **changes})
     except ValidationError as e:
@@ -98,14 +111,25 @@ def edit(did: str, body: Edit, conn=Depends(get_conn)):
                 for r in guard.check_plan(ContentPlan(concept=concept, deliverables=[spec]), brief) if r.outcome != "pass"]
     conn.execute("UPDATE deliverable SET spec=?, status='editing', updated_at=? WHERE id=?",
                  (spec.model_dump_json(), db.now(), did))
-    if body.remember:
-        text = "; ".join(f"Preferred {k}: {v if isinstance(v, str) else ' '.join(v)}" for k, v in changes.items())
+    words = {k: v for k, v in changes.items() if k in TEXT_FIELDS}
+    if body.remember and words:
+        text = "; ".join(f"Preferred {k}: {v if isinstance(v, str) else ' '.join(v)}" for k, v in words.items())
         _note(conn, brief.brand_id, spec, "edit", text)
     background = json.loads(row["background"] or "null")
     ids = (orchestrator.add_rerender(conn, row["job_id"], did) if background and background.get("path")
            else orchestrator.add_chain(conn, row["job_id"], did))
     events.emit(conn, row["job_id"], "deliverable_edited", {"deliverable_id": did, "fields": sorted(changes)})
     return {"queued": ids, "warnings": warnings}
+
+
+@router.post("/deliverables/{did}/variants", status_code=202)
+def variants(did: str, body: Variants, conn=Depends(get_conn)):
+    row = _row(conn, did)
+    try:
+        ids = orchestrator.add_variants(conn, row["job_id"], did, body.count)
+    except orchestrator.TooManyVariants as e:
+        raise HTTPException(409, {"message": f"{e}. Choose one of them, or start a new post."})
+    return {"deliverable_ids": ids}
 
 
 @router.post("/deliverables/{did}/regenerate", status_code=202)
@@ -119,9 +143,8 @@ def regenerate(did: str, body: Regenerate, conn=Depends(get_conn)):
         ids = orchestrator.add_chain(conn, row["job_id"], did, seed=seed)
     else:
         brief = orchestrator.brief_for(conn, row["job_id"])
-        spec = json.loads(row["spec"])
-        sk = next(s for s in plan_tools.skeletons(brief) if s["id"] == spec["id"])
-        sk["visual_source"] = spec.get("visual_source", sk.get("visual_source"))
+        spec = ImageDeliverableSpec.model_validate_json(row["spec"]).model_dump()
+        sk = {k: spec[k] for k in SKELETON_KEYS}  # this post's own frame, so new words land on this post (or alternative)
         ids = [queue.add_task(conn, row["job_id"], "plan.details", load(conn).get("plan.details").lane,
                               {"brief": brief.model_dump(), "skeletons": [sk], "regenerate": True},
                               deliverable_id=did)]
@@ -194,8 +217,28 @@ def approve(did: str, body: Review, conn=Depends(get_conn)):
                  (rid, did, "approved", body.note or None, db.now()))
     conn.execute("UPDATE deliverable SET status='approved', updated_at=? WHERE id=?", (db.now(), did))
     events.emit(conn, job["id"], "deliverable_approved", {"deliverable_id": did})
+    set_aside = _set_aside_other_options(conn, job["id"], did)
     orchestrator.refresh(conn, job["id"])
-    return {"status": "approved", "library_path": str(folder)}
+    return {"status": "approved", "library_path": str(folder), "set_aside": set_aside}
+
+
+def _set_aside_other_options(conn, job_id: str, did: str) -> list[str]:
+    """Once one option of a post is saved, the other finished options of it are rejected (still-running ones are
+    left to finish)."""
+    root, alternatives = orchestrator.option_group(conn, did)
+    out = []
+    for other in [root, *alternatives]:
+        if other == did:
+            continue
+        if conn.execute("SELECT status FROM deliverable WHERE id=?", (other,)).fetchone()["status"] not in \
+                ("pending_review", "failed"):
+            continue
+        conn.execute("INSERT INTO review_event(id, deliverable_id, action, note, at) VALUES (?,?,?,?,?)",
+                     (db.new_id("rv_"), other, "rejected", "Another option of this post was saved", db.now()))
+        conn.execute("UPDATE deliverable SET status='rejected', updated_at=? WHERE id=?", (db.now(), other))
+        events.emit(conn, job_id, "deliverable_rejected", {"deliverable_id": other, "reason": "other_option_saved"})
+        out.append(other)
+    return out
 
 
 @router.post("/deliverables/{did}/reject")

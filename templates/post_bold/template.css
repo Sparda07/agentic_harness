@@ -1,0 +1,39 @@
+/* post_bold: the picture under a brand-colour veil, one big centred message. A tall canvas (Story) shows the
+   picture as a square on top that melts into the brand colour. Variables come from ../_shared/fit.js. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: var(--w); height: var(--h); overflow: hidden; background: var(--primary); }
+body { font-family: "BrandDisplay", "BrandBangla", "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", sans-serif;
+       -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+#canvas { position: relative; width: var(--w); height: var(--h); overflow: hidden; }
+#bg { position: absolute; left: 0; top: 0; width: var(--pic-w); height: var(--pic-h); object-fit: cover; }
+#shade { position: absolute; left: 0; top: 0; width: var(--pic-w); height: var(--pic-h);
+  background: linear-gradient(180deg, var(--primary-a40) 0%, var(--primary-a75) 48%, var(--primary-a92) 82%, var(--primary) 100%); }
+#logo-chip { position: absolute; top: var(--pad-top); left: var(--pad-left); background: #fff;
+  border-radius: calc(var(--unit) * 1.4); padding: calc(var(--unit) * 0.9) calc(var(--unit) * 1.4);
+  box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+#logo { display: block; height: var(--logo-h); width: auto; }
+#wordmark { display: none; font-family: "BrandDisplay", "BrandBangla", sans-serif; font-weight: 700;
+  color: var(--primary); font-size: calc(var(--logo-h) * 0.5); line-height: 1.3; white-space: nowrap; }
+#logo-chip.name #logo { display: none; }
+#logo-chip.name #wordmark { display: block; }
+#logo-chip.none { display: none; }
+#badge { position: absolute; top: var(--pad-top); right: var(--pad-right); background: var(--secondary); color: #fff;
+  font-weight: 700; border-radius: 999px; padding: .35em .9em; max-width: 40%; white-space: nowrap; overflow: hidden; }
+#badge:empty { display: none; }
+/* A fixed box from under the logo to the bottom margin; the message sits in its middle. */
+#copy { position: absolute; left: var(--pad-left); right: var(--pad-right);
+  top: calc(var(--pad-top) + var(--logo-h) + var(--unit) * 4); bottom: var(--pad-bottom);
+  display: flex; flex-direction: column; justify-content: safe center; align-items: center; text-align: center;
+  gap: calc(var(--unit) * 1.8); }
+#accent { flex: none; width: calc(var(--unit) * 12); height: calc(var(--unit) * 1.1); border-radius: 99px; background: var(--accent); }
+#headline { color: var(--text-on-dark); font-weight: 700; line-height: 1.18; max-width: 100%;
+  overflow: hidden; overflow-wrap: anywhere; text-shadow: 0 3px 24px rgba(0,0,0,.35); }
+#subline { color: var(--text-on-dark); opacity: .94; font-weight: 500; line-height: 1.32; max-width: 92%;
+  overflow: hidden; overflow-wrap: anywhere; text-shadow: 0 2px 14px rgba(0,0,0,.3); }
+#subline:empty { display: none; }
+#cta-row { display: flex; justify-content: center; max-width: 100%; }
+#cta { background: var(--accent); color: var(--primary); font-weight: 700; border-radius: 999px; line-height: 1.25;
+  padding: .6em 1.5em; max-width: 100%; white-space: nowrap; overflow: hidden; box-shadow: 0 8px 26px rgba(0,0,0,.3); }
+#footer { align-self: stretch; color: var(--text-on-dark); opacity: .82; font-weight: 500; letter-spacing: .02em;
+  white-space: nowrap; line-height: 1.3; overflow: hidden; }
+#footer:empty { display: none; }

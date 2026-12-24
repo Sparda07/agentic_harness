@@ -127,3 +127,36 @@ def test_planner_may_use_the_hosted_model_only_when_the_brand_allows_text_out(ct
     gw = ctx.extra["gateway"]
     plan_tools.plan_concepts(ctx, {"brief": BRIEF})
     assert gw.calls[0]["allow_hosted"] is hosted
+
+
+# --- carousel, Story, design -------------------------------------------------------------------------------------
+
+def test_a_carousel_is_one_set_of_numbered_slides():
+    sk = plan_tools.skeletons(CampaignBrief(**{**BRIEF, "carousel": 3, "post_count": 2}))
+    assert [s["id"] for s in sk] == ["slide1_bn", "slide2_bn", "slide3_bn"]
+    assert [(s["slide"], s["slides"]) for s in sk] == [(1, 3), (2, 3), (3, 3)]
+
+
+def test_a_one_slide_carousel_is_a_single_post():
+    assert CampaignBrief(**{**BRIEF, "carousel": 1}).carousel == 0
+
+
+def test_story_and_design_reach_every_post():
+    sk = plan_tools.skeletons(CampaignBrief(**{**BRIEF, "story": True, "template_id": "post_bold"}))
+    assert sk[0]["story"] is True and sk[0]["template_id"] == "post_bold"
+
+
+def test_each_carousel_slide_is_told_its_part_and_only_the_first_has_the_caption(ctx_for, conn):
+    conn.execute("INSERT INTO task(id, job_id, type, lane, status, output) VALUES ('tc','j1','plan.concepts','llm','succeeded',?)",
+                 (json.dumps({"concept": CONCEPTS["concepts"][1]}),))
+    brief = CampaignBrief(**{**BRIEF, "carousel": 3})
+    gw = FakeGateway([copy(), copy(), copy()])
+    plan_tools.plan_details(ctx_for(gw, "plan.details", "t2"), {"brief": brief.model_dump(),
+                                                                "skeletons": plan_tools.skeletons(brief)})
+    prompts = [" ".join(m["content"] for m in c["built"].messages) for c in gw.calls]
+    assert "slide 1 of 3" in prompts[0] and "hook" in prompts[0]
+    assert "slide 2 of 3" in prompts[1] and "slide 3 of 3" in prompts[2] and "call to action" in prompts[2]
+    assert copy()["subline"] in prompts[1]  # later slides see what earlier ones said, so they do not repeat it
+    specs = [json.loads(r[0]) for r in conn.execute("SELECT spec FROM deliverable ORDER BY id")]
+    assert [s["slide"] for s in specs] == [1, 2, 3] and all(s["slides"] == 3 for s in specs)
+    assert specs[0]["caption"] and specs[1]["caption"] == "" and specs[2]["hashtags"] == []

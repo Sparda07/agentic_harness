@@ -28,7 +28,8 @@ from harness import db, filestore, settings
 from harness.core.guardrails import _contains
 from harness.core.registry import TaskContext, tool
 from harness.imaging import processor
-from harness.tools.image import export_sizes, load_spec
+from harness.render import templates
+from harness.tools.image import design_for, export_sizes, load_spec
 
 LOGO_MIN_DIFF = 10      # mean absolute difference in the logo box, 0-255
 PALETTE_DISTANCE = 70   # RGB distance to count as "a brand colour"
@@ -130,6 +131,7 @@ def run_checks(ctx: TaskContext, row: dict, spec) -> QCReport:
     palette = ctx.brand_snapshot.get("qc_rules", {}).get("palette", [])
     rp = ctx.brand_snapshot.get("render_pack", {})
     has_mark = bool(rp.get("logo_light") or rp.get("logo_dark") or rp.get("wordmark"))
+    design = design_for(spec, rp)
     for _platform, w, h in export_sizes(spec):
         key = f"{w}x{h}"
         asset = assets.get((w, h))
@@ -154,7 +156,8 @@ def run_checks(ctx: TaskContext, row: dict, spec) -> QCReport:
                             (f"text did not fit at the minimum size {lay.get('min_sizes', {})}" if over else
                              "no layout report"), size=key))
         if picture_ok:
-            crop = processor.crop_to(bg_path, w, h, ctx.task_dir / f"crop_{key}.png")
+            pw, ph = templates.picture_box(design, w, h)  # the picture as the design placed it
+            crop = processor.crop_to(bg_path, pw, ph, ctx.task_dir / f"crop_{key}.png")
             checks.append(_logo_check(path, crop, lay.get("logo_box"), key, has_mark=has_mark))
         checks.append(_palette_check(path, palette, key))
     checks.append(_banned_check(spec, ctx.brand_snapshot))

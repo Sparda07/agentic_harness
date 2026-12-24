@@ -44,7 +44,7 @@ export const EVENT: Record<string, string> = {
   task_waiting: "অপেক্ষা করছে", task_progress: "অগ্রগতি", deliverable_ready: "পোস্ট রিভিউর জন্য তৈরি",
   deliverable_regenerating: "আবার তৈরি হচ্ছে", deliverable_edited: "লেখা বদলানো হলো",
   deliverable_approved: "অনুমোদিত", deliverable_rejected: "বাদ দেওয়া হলো", job_completed: "কাজ শেষ",
-  job_cancelling: "বাতিল হচ্ছে", plan_submitted: "নিজের লেখা জমা হলো",
+  job_cancelling: "বাতিল হচ্ছে", plan_submitted: "নিজের লেখা জমা হলো", deliverables_added: "নতুন বিকল্প যোগ হলো",
 };
 
 export const FIELD: Record<string, string> = {

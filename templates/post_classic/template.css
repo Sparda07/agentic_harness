@@ -1,12 +1,12 @@
-/* post_classic: full-bleed picture, brand gradient rising from the bottom, text on the gradient.
+/* post_classic: picture (full-bleed, or a square on top for Story), brand gradient rising from the bottom, text on the gradient.
    Sizes and colours come from CSS variables set by fit.js from the render pack. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: var(--w); height: var(--h); overflow: hidden; background: var(--primary); }
 body { font-family: "BrandDisplay", "BrandBangla", "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", sans-serif;
        -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 #canvas { position: relative; width: var(--w); height: var(--h); overflow: hidden; }
-#bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-#shade { position: absolute; inset: 0;
+#bg { position: absolute; left: 0; top: 0; width: var(--pic-w); height: var(--pic-h); object-fit: cover; }
+#shade { position: absolute; left: 0; top: 0; width: var(--pic-w); height: var(--pic-h);
   background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) var(--fade-start),
               var(--primary-a60) calc(var(--fade-start) + 12%), var(--primary-a92) calc(var(--fade-start) + 26%),
               var(--primary) 100%); }

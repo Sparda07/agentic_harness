@@ -88,12 +88,14 @@ export type Flag = { check: string; size: string | null; action: string; evidenc
 export type DeliverableSummary = {
   id: string; post: string; language: string; status: string; headline: string; flags: Flag[];
   fallback_notes: string[]; assets: Asset[]; live: boolean;
+  design: string; design_name: string; story: boolean; slide: number; slides: number; variant_of: string;
 };
 export type Check = { name: string; severity: "blocking" | "warning" | "human" | "info"; passed: boolean | null; evidence: string; size?: string | null };
 export type Spec = {
   id: string; platform: string; platforms: string[]; size: string; language: string; headline: string; subline: string;
   cta: string; visual_source: "ai_scene" | "template_only"; image_prompt: string; negative_prompt: string;
-  caption: string; hashtags: string[];
+  caption: string; hashtags: string[]; template_id?: string; story?: boolean; variant_of?: string;
+  slide?: number; slides?: number;
 };
 export type Deliverable = DeliverableSummary & {
   job_id: string; spec: Spec; qc_report: { checks: Check[] } | null; background: Record<string, unknown> | null;
@@ -106,6 +108,7 @@ export type Task = {
 export type Brief = {
   brand_id: string; product: string; objective: string; audience: string; platforms: string[]; language: string;
   tone: string | null; message: string; cta: string; locked_text: string[]; visual_source: string; post_count: number;
+  carousel?: number; story?: boolean; template_id?: string;
 };
 export type Job = {
   id: string; status: string; needs: string | null; created_at: string; updated_at: string; campaign_id: string;

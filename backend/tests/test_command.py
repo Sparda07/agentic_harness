@@ -163,6 +163,20 @@ def test_short_approval_needs_no_model(seeded):
     assert seeded.execute("SELECT status FROM deliverable WHERE id=?", (did,)).fetchone()[0] == "approved"
 
 
+@pytest.mark.parametrize("text", ["সেভ করো", "বাদ দাও", "ছবি বদলাও"])
+def test_replies_that_change_a_post_name_its_job_so_the_studio_can_show_it(seeded, text):
+    job_id, (did,) = make_job_with_posts(seeded)
+    out = run(seeded, text, NoModel(), job_id=job_id, deliverable_id=did)
+    assert out["job_id"] == job_id
+
+
+@pytest.mark.parametrize("text", ["একটু তারাতারি করো", "তাড়াতাড়ি করো", "জলদি করো", "আর কতক্ষণ", "hurry up"])
+def test_asking_to_hurry_is_a_status_question_not_an_edit(seeded, text):
+    job_id, (did,) = make_job_with_posts(seeded)
+    out = run(seeded, text, NoModel(), job_id=job_id, deliverable_id=did)
+    assert out["action"] == "status" and "প্রস্তুত" in out["reply"]
+
+
 def test_pick_a_post_by_number(seeded):
     job_id, dids = make_job_with_posts(seeded, n=2)
     run(seeded, "২ নম্বরটা সেভ করো", NoModel(), job_id=job_id)
@@ -326,3 +340,114 @@ def test_an_edit_that_changes_nothing_says_so_and_does_not_rerender(seeded):
 def test_unbranded_reply_reads_naturally(seeded):
     out = run(seeded, "ঈদের পোস্ট বানাও", FakeGateway([{"action": "make_posts", "topic": "ঈদ", "message": "ঈদ মোবারক"}]))
     assert out["reply"].startswith("ব্র্যান্ড ছাড়া ১টা পোস্ট বানাচ্ছি")
+
+
+# --- alternatives, designs, Story, carousel ----------------------------------------------------------------------
+
+def _spec_of(conn, did):
+    return json.loads(conn.execute("SELECT spec FROM deliverable WHERE id=?", (did,)).fetchone()[0])
+
+
+def _brief_of(conn, job_id):
+    return CampaignBrief.model_validate_json(conn.execute(
+        "SELECT c.brief FROM campaign c JOIN job j ON j.campaign_id=c.id WHERE j.id=?", (job_id,)).fetchone()[0])
+
+
+@pytest.mark.parametrize("text", ["আরও সুন্দর করো", "আরও সুন্দর করে তৈরি করো", "কয়েকটা অপশন দাও", "অন্যভাবে দেখাও",
+                                  "more options"])
+def test_asking_for_better_gives_two_alternatives_without_the_model(seeded, text):
+    job_id, (did,) = make_job_with_posts(seeded)
+    out = run(seeded, text, NoModel(), job_id=job_id, deliverable_id=did)
+    assert out["action"] == "variants" and out["job_id"] == job_id
+    alts = [r[0] for r in seeded.execute("SELECT id FROM deliverable WHERE job_id=?", (job_id,))
+            if _spec_of(seeded, r[0]).get("variant_of") == did]
+    assert len(alts) == 2 and "২" in out["reply"] and "৩" in out["reply"]  # names the new posts' numbers
+
+
+def test_saving_one_option_says_the_others_were_set_aside(seeded):
+    job_id, (did,) = make_job_with_posts(seeded)
+    run(seeded, "আরও সুন্দর করো", NoModel(), job_id=job_id, deliverable_id=did)
+    seeded.execute("UPDATE deliverable SET status='pending_review' WHERE job_id=?", (job_id,))
+    out = run(seeded, "২ নম্বরটা সেভ করো", NoModel(), job_id=job_id)
+    assert out["action"] == "approve" and "সরিয়ে" in out["reply"]
+    status = [r[0] for r in seeded.execute("SELECT status FROM deliverable WHERE job_id=? ORDER BY rowid", (job_id,))]
+    assert status == ["rejected", "approved", "rejected"]
+
+
+@pytest.mark.parametrize("text, design", [("ডিজাইন বদলাও", "post_bold"), ("অন্য ডিজাইন দাও", "post_bold"),
+                                          ("স্প্লিট ডিজাইন করো", "post_split"), ("বোল্ড ডিজাইনে দাও", "post_bold"),
+                                          ("change design", "post_bold")])
+def test_the_design_changes_by_command_and_keeps_the_picture(seeded, text, design):
+    job_id, (did,) = make_job_with_posts(seeded)
+    out = run(seeded, text, NoModel(), job_id=job_id, deliverable_id=did)
+    assert out["action"] == "new_design" and out["job_id"] == job_id
+    assert _spec_of(seeded, did)["template_id"] == design
+    types = [r[0] for r in seeded.execute("SELECT type FROM task WHERE deliverable_id=? ORDER BY rowid", (did,))]
+    assert types == ["image.compose", "qc.image"]
+
+
+def test_asking_for_the_design_a_post_already_has_changes_nothing(seeded):
+    job_id, (did,) = make_job_with_posts(seeded)
+    out = run(seeded, "ক্লাসিক ডিজাইন করো", NoModel(), job_id=job_id, deliverable_id=did)
+    assert "ক্লাসিক" in out["reply"]
+    assert seeded.execute("SELECT COUNT(*) FROM task WHERE deliverable_id=?", (did,)).fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("text", ["স্টোরি সাইজও দাও", "স্টোরিও দাও", "story size"])
+def test_a_story_size_is_added_by_command(seeded, text):
+    job_id, (did,) = make_job_with_posts(seeded)
+    out = run(seeded, text, NoModel(), job_id=job_id, deliverable_id=did)
+    assert out["action"] == "story" and _spec_of(seeded, did)["story"] is True
+
+
+def test_a_carousel_with_story_in_a_named_design(seeded):
+    gw = FakeGateway([{"action": "make_posts", "brand": "সোনারগাঁও", "topic": "ভর্তি", "message": "ভর্তি চলছে"}])
+    out = run(seeded, "সোনারগাঁওয়ের ভর্তির ৪ স্লাইডের ক্যারোসেল বানাও, স্টোরিসহ, বোল্ড ডিজাইনে", gw)
+    brief = _brief_of(seeded, out["job_id"])
+    assert brief.carousel == 4 and brief.story is True and brief.template_id == "post_bold"
+    assert "৪" in out["reply"] and "স্লাইড" in out["reply"]
+
+
+def test_a_carousel_without_a_number_has_three_slides(seeded):
+    gw = FakeGateway([{"action": "make_posts", "topic": "ঈদ", "message": "ঈদ মোবারক"}])
+    out = run(seeded, "ঈদের শুভেচ্ছার একটা ক্যারোসেল পোস্ট বানাও", gw)
+    assert _brief_of(seeded, out["job_id"]).carousel == 3
+
+
+def test_the_model_is_offered_the_new_actions(seeded):
+    gw = FakeGateway([{"action": "variants"}])
+    job_id, (did,) = make_job_with_posts(seeded)
+    out = run(seeded, "এটা ঠিক জমছে না, অন্য রকম কিছু দেখাও তো", gw, job_id=job_id, deliverable_id=did)
+    assert out["action"] == "variants"
+    for word in ("variants", "new_design", "story", "carousel"):
+        assert word in gw.calls[0]["built"].messages[0]["content"]
+
+
+def test_the_story_size_can_be_dropped_again(seeded):
+    job_id, (did,) = make_job_with_posts(seeded)
+    seeded.execute("UPDATE deliverable SET spec=json_set(spec, '$.story', json('true')) WHERE id=?", (did,))
+    out = run(seeded, "স্টোরি সাইজ বাদ দাও", NoModel(), job_id=job_id, deliverable_id=did)
+    assert out["action"] == "story" and _spec_of(seeded, did)["story"] is False
+
+
+def test_post_numbers_match_the_order_the_studio_shows(seeded, client):
+    """The Studio shows a post's alternatives right after it; "৩ নম্বরটা" must mean the third card shown."""
+    job_id, dids = make_job_with_posts(seeded, n=2)
+    out = run(seeded, "আরও সুন্দর করো", NoModel(), job_id=job_id, deliverable_id=dids[0])
+    shown = [d["id"] for d in client.get(f"/jobs/{job_id}").json()["deliverables"]]
+    assert shown[3] == dids[1] and "২ আর ৩ নম্বর" in out["reply"]
+    seeded.execute("UPDATE deliverable SET status='pending_review' WHERE job_id=?", (job_id,))
+    run(seeded, "৩ নম্বরটা সেভ করো", NoModel(), job_id=job_id)
+    assert seeded.execute("SELECT status FROM deliverable WHERE id=?", (shown[2],)).fetchone()[0] == "approved"
+
+
+def test_after_alternatives_the_original_post_stays_in_focus(seeded):
+    job_id, (did,) = make_job_with_posts(seeded)
+    assert run(seeded, "আরও সুন্দর করো", NoModel(), job_id=job_id, deliverable_id=did)["deliverable_id"] == did
+
+
+@pytest.mark.parametrize("text", ["২ নম্বরটার ছবি বদলাও", "২ নম্বরের ছবি বদলাও", "দ্বিতীয়টার ছবি বদলাও"])
+def test_a_post_named_by_number_in_the_possessive_needs_no_model(seeded, text):
+    job_id, dids = make_job_with_posts(seeded, n=2)
+    out = run(seeded, text, NoModel(), job_id=job_id)
+    assert out["action"] == "new_picture" and out["deliverable_id"] == dids[1]

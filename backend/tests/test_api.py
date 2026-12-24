@@ -331,6 +331,37 @@ def test_unbranded_profile_exists_once_the_api_starts(client):
     assert "general" in ids and "su" in ids
 
 
+def _two_colour_logo() -> bytes:
+    im = Image.new("RGBA", (400, 200), (255, 255, 255, 255))
+    im.paste((192, 57, 43, 255), (0, 0, 260, 200))
+    im.paste((31, 78, 153, 255), (270, 40, 400, 160))
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return buf.getvalue()
+
+
+def test_a_logo_gives_its_colours_to_a_brand_that_still_has_the_starting_colours(client, conn):
+    from harness.brand import profile
+    b = profile.create_simple(conn, "Rahim Bakery")
+    r = client.post(f"/brands/{b.id}/logo", content=_two_colour_logo(), headers={"Content-Type": "image/png"})
+    assert r.status_code == 200, r.text
+    colours = profile.get(conn, b.id).visual.colors
+    assert r.json()["colors_from_logo"]["primary"] == colours.primary
+    assert colours.primary not in ("#1F3A5F",) and colours.secondary != "#3D5A80"
+    assert profile.get(conn, b.id).visual.gradient == [colours.primary, colours.secondary]
+
+
+def test_a_logo_does_not_replace_colours_the_user_chose(client, conn):
+    from harness.brand import profile
+    b = profile.create_simple(conn, "Blue Shop")
+    profile.update_simple(conn, b.id, {"primary": "#123456"})
+    r = client.post(f"/brands/{b.id}/logo", content=_two_colour_logo(), headers={"Content-Type": "image/png"})
+    assert r.json()["colors_from_logo"] is None and profile.get(conn, b.id).visual.colors.primary == "#123456"
+    su_before = profile.get(conn, "su").visual.colors
+    client.post("/brands/su/logo", content=_two_colour_logo(), headers={"Content-Type": "image/png"})
+    assert profile.get(conn, "su").visual.colors == su_before
+
+
 def test_logo_upload_sets_the_brand_logo(client, conn):
     from harness.brand import profile
     b = profile.create_simple(conn, "Green Leaf Cafe")
@@ -345,3 +376,110 @@ def test_logo_upload_sets_the_brand_logo(client, conn):
     assert client.post(f"/brands/{b.id}/logo", content=b"not an image",
                        headers={"Content-Type": "image/png"}).status_code == 422
     assert client.post("/brands/nope/logo", content=buf.getvalue()).status_code == 404
+
+
+# --- designs, Story and alternatives ----------------------------------------------------------------------------
+
+def _spec(conn, did):
+    return json.loads(conn.execute("SELECT spec FROM deliverable WHERE id=?", (did,)).fetchone()[0])
+
+
+def _types(conn, did):
+    return [t[0] for t in conn.execute("SELECT type FROM task WHERE deliverable_id=? ORDER BY rowid", (did,))]
+
+
+def test_changing_the_design_rerenders_and_keeps_the_picture(client, conn):
+    _, r = new_job(client)
+    did = ready_deliverable(conn, r.json()["job_id"])
+    r = client.patch(f"/deliverables/{did}", json={"template_id": "post_split"})
+    assert r.status_code == 202, r.text
+    assert _spec(conn, did)["template_id"] == "post_split" and _types(conn, did) == ["image.compose", "qc.image"]
+
+
+def test_an_unknown_design_is_a_field_error(client, conn):
+    _, r = new_job(client)
+    did = ready_deliverable(conn, r.json()["job_id"])
+    r = client.patch(f"/deliverables/{did}", json={"template_id": "post_nope"})
+    assert r.status_code == 422 and "template_id" in r.text
+
+
+def test_asking_for_a_story_rerenders_the_post(client, conn):
+    _, r = new_job(client)
+    did = ready_deliverable(conn, r.json()["job_id"])
+    assert client.patch(f"/deliverables/{did}", json={"story": True, "remember": True}).status_code == 202
+    assert _spec(conn, did)["story"] is True and _types(conn, did) == ["image.compose", "qc.image"]
+
+
+def test_alternatives_are_two_new_posts_with_the_other_designs_and_new_pictures(client, conn):
+    _, r = new_job(client)
+    job_id = r.json()["job_id"]
+    did = ready_deliverable(conn, job_id)
+    r = client.post(f"/deliverables/{did}/variants", json={})
+    assert r.status_code == 202, r.text
+    new = r.json()["deliverable_ids"]
+    assert new == [f"{did}-v1", f"{did}-v2"]
+    root = _spec(conn, did)
+    specs = [_spec(conn, n) for n in new]
+    assert {s["template_id"] for s in specs} == {"post_bold", "post_split"}
+    assert all(s["variant_of"] == did and s["headline"] == root["headline"] for s in specs)
+    for n in new:
+        rows = conn.execute("SELECT type, input FROM task WHERE deliverable_id=? ORDER BY rowid", (n,)).fetchall()
+        assert [x[0] for x in rows] == ["image.background", "image.compose", "qc.image"]
+        assert json.loads(rows[0][1])["seed"]  # a new picture, not the same one again
+    assert conn.execute("SELECT status FROM job WHERE id=?", (job_id,)).fetchone()[0] == "running"
+
+
+def test_alternatives_of_an_alternative_belong_to_the_first_post(client, conn):
+    _, r = new_job(client)
+    did = ready_deliverable(conn, r.json()["job_id"])
+    first = client.post(f"/deliverables/{did}/variants", json={}).json()["deliverable_ids"]
+    more = client.post(f"/deliverables/{first[0]}/variants", json={}).json()["deliverable_ids"]
+    assert more == [f"{did}-v3", f"{did}-v4"] and all(_spec(conn, n)["variant_of"] == did for n in more)
+
+
+def test_alternatives_stop_after_six(client, conn):
+    _, r = new_job(client)
+    did = ready_deliverable(conn, r.json()["job_id"])
+    for _ in range(3):
+        assert client.post(f"/deliverables/{did}/variants", json={}).status_code == 202
+    r = client.post(f"/deliverables/{did}/variants", json={})
+    assert r.status_code == 409
+
+
+def test_saving_one_option_sets_the_waiting_others_aside(client, conn):
+    _, r = new_job(client)
+    did = ready_deliverable(conn, r.json()["job_id"])
+    v1, v2 = client.post(f"/deliverables/{did}/variants", json={}).json()["deliverable_ids"]
+    conn.execute("UPDATE deliverable SET status='pending_review' WHERE id=?", (v1,))
+    r = client.post(f"/deliverables/{v1}/approve", json={})
+    assert r.status_code == 200, r.text
+    assert r.json()["set_aside"] == [did]  # v2 is still being made: left alone
+    status = {d: conn.execute("SELECT status FROM deliverable WHERE id=?", (d,)).fetchone()[0] for d in (did, v1, v2)}
+    assert status == {did: "rejected", v1: "approved", v2: "generating"}
+
+
+def test_a_full_redo_of_an_alternative_rewrites_that_alternative(client, conn):
+    _, r = new_job(client)
+    did = ready_deliverable(conn, r.json()["job_id"])
+    v1, _ = client.post(f"/deliverables/{did}/variants", json={}).json()["deliverable_ids"]
+    conn.execute("UPDATE task SET status='done' WHERE deliverable_id=?", (v1,))
+    conn.execute("UPDATE deliverable SET status='pending_review' WHERE id=?", (v1,))
+    r = client.post(f"/deliverables/{v1}/regenerate", json={"part": "all"})
+    assert r.status_code == 202, r.text
+    task = conn.execute("SELECT input FROM task WHERE deliverable_id=? AND type='plan.details'", (v1,)).fetchone()
+    sk = json.loads(task[0])["skeletons"][0]
+    assert sk["id"] == _spec(conn, v1)["id"] and sk["template_id"] == _spec(conn, v1)["template_id"]
+
+
+def test_the_job_shows_each_posts_design_story_slide_and_alternatives(client, conn):
+    _, r = new_job(client)
+    job_id = r.json()["job_id"]
+    did = ready_deliverable(conn, job_id)
+    conn.execute("UPDATE deliverable SET spec=json_set(spec, '$.story', json('true'), '$.slide', 2, '$.slides', 3) "
+                 "WHERE id=?", (did,))
+    v1, _ = client.post(f"/deliverables/{did}/variants", json={}).json()["deliverable_ids"]
+    shown = {d["id"]: d for d in client.get(f"/jobs/{job_id}").json()["deliverables"]}
+    first, alt = shown[did], shown[v1]
+    assert (first["design"], first["design_name"], first["story"], first["slide"], first["slides"]) == \
+        ("post_classic", "ক্লাসিক", True, 2, 3)
+    assert first["variant_of"] == "" and alt["variant_of"] == did and alt["design_name"] == "বোল্ড"

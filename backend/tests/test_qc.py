@@ -9,6 +9,7 @@ from harness.brand import context_builder, profile
 from harness.core.registry import TaskContext, load
 from harness.imaging.processor import crop_to
 from harness.models import CampaignBrief
+from harness.render import templates
 from harness.tools import qc
 from scripts import seed_su_brand
 from tests.fakes import copy
@@ -19,14 +20,16 @@ SIZES = [("facebook", 1080, 1350), ("facebook", 1080, 1080)]
 LOGO_BOX = [64, 64, 500, 90]
 
 
-def write_finals(conn, bg_path, tmp, *, palette=True, overflow=False, logo=True):
+def write_finals(conn, bg_path, tmp, *, palette=True, overflow=False, logo=True, design="post_classic"):
     """Simulates image.compose: final files, ASSET rows and the layout report."""
     layout = {}
     conn.execute("DELETE FROM asset WHERE deliverable_id='d1'")
     for platform, w, h in SIZES:
-        crop = crop_to(bg_path, w, h, tmp / f"crop_{w}x{h}.png")
+        pw, ph = templates.picture_box(design, w, h)
+        crop = crop_to(bg_path, pw, ph, tmp / f"crop_{w}x{h}.png")
+        final = Image.new("RGB", (w, h), "#2B3175")
         with Image.open(crop) as im:
-            final = im.convert("RGB")
+            final.paste(im.convert("RGB"), (0, 0))
         draw = ImageDraw.Draw(final)
         if palette:
             draw.rectangle([0, int(h * 0.6), w, h], fill="#2B3175")  # the brand gradient area
@@ -170,3 +173,14 @@ def test_logo_check_not_needed_for_a_brand_without_mark():
     from harness.tools.qc import _logo_check
     check = _logo_check(None, None, [0, 0, 0, 0], "1080x1350", has_mark=False)
     assert check.passed is True and check.severity == "info"
+
+
+def test_missing_logo_blocks_on_a_split_design(setup, conn):
+    """The logo check compares against the picture as the design placed it (split: the top part only)."""
+    ctx, _, bg, tmp, _ = setup
+    spec = json.loads(conn.execute("SELECT spec FROM deliverable WHERE id='d1'").fetchone()[0])
+    conn.execute("UPDATE deliverable SET spec=? WHERE id='d1'", (json.dumps({**spec, "template_id": "post_split"}),))
+    write_finals(conn, bg, tmp, logo=False, design="post_split")
+    report = qc.qc_image(ctx, {"deliverable_id": "d1"})
+    logo = [c for c in report["checks"] if c["name"] == "logo_present"]
+    assert logo and all(c["passed"] is False for c in logo)

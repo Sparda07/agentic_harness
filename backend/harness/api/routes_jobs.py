@@ -16,7 +16,9 @@ from harness.api.deps import get_conn, one
 from harness.core.guardrails import Guardrails
 from harness.core.registry import load_recipe
 from harness.models import ContentPlan, ImageDeliverableSpec
+from harness.render import templates
 from harness.tools import plan as plan_tools
+from harness.tools.image import design_of
 
 router = APIRouter(tags=["jobs"])
 TERMINAL = ("needs_review", "completed", "partially_failed", "failed", "cancelled")
@@ -33,10 +35,13 @@ def deliverable_summary(conn, row: dict) -> dict:
         (row["id"],))]
     for a in assets:
         a["url"] = f"/assets/{a['id']}/file?v={(a.pop('sha256') or '')[:8]}"
+    design = design_of(conn, row["id"])
     return {"id": row["id"], "post": spec.get("id"), "language": spec.get("language"), "status": row["status"],
             "headline": spec.get("headline"), "flags": json.loads(row["flags"] or "[]"),
             "fallback_notes": json.loads(row["fallback_notes"] or "[]"), "assets": assets,
-            "live": orchestrator.has_live_tasks(conn, row["id"])}
+            "live": orchestrator.has_live_tasks(conn, row["id"]),
+            "design": design, "design_name": templates.display_name(design), "story": bool(spec.get("story")),
+            "slide": spec.get("slide") or 0, "slides": spec.get("slides") or 0, "variant_of": spec.get("variant_of") or ""}
 
 
 @router.get("/jobs")

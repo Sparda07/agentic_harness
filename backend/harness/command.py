@@ -22,14 +22,15 @@ from harness.core.context import BriefTooLong, ContextManager, PromptParts
 from harness.core.registry import ConfigError, RecipeError
 from harness.errors import HarnessError, ModelUnavailable
 from harness.models import CampaignBrief
+from harness.render import templates
 
-ACTIONS = ["make_posts", "edit_text", "new_picture", "approve", "reject", "cancel", "status", "brand_update",
-           "help", "unclear"]
+ACTIONS = ["make_posts", "edit_text", "new_picture", "variants", "new_design", "story", "approve", "reject", "cancel",
+           "status", "brand_update", "help", "unclear"]
 PLATFORMS = {"facebook", "instagram", "linkedin"}
 BN_DIGITS = str.maketrans("০১২৩৪৫৬৭৮৯", "0123456789")
 BN_NUM = "০১২৩৪৫৬৭৮৯"
-ORDINALS = {"প্রথম": 1, "প্রথমটা": 1, "দ্বিতীয়": 2, "দ্বিতীয়টা": 2, "তৃতীয়": 3, "তৃতীয়টা": 3,
-            "first": 1, "second": 2, "third": 3}
+ORDINALS = {"প্রথম": 1, "প্রথমটা": 1, "প্রথমটার": 1, "দ্বিতীয়": 2, "দ্বিতীয়টা": 2, "দ্বিতীয়টার": 2,
+            "তৃতীয়": 3, "তৃতীয়টা": 3, "তৃতীয়টার": 3, "first": 1, "second": 2, "third": 3}
 CONTACT = re.compile(r"(\+?\d[\d\s\-]{6,}\d|[\w.-]+\.(?:com|net|org|bd|edu|io|co)(?:\.[a-z]{2})?\b|\S+@\S+)", re.I)
 
 RULES: dict[str, set[str]] = {
@@ -41,19 +42,42 @@ RULES: dict[str, set[str]] = {
                     "change image", "another picture"},
     "reject": {"বাদ দাও", "বাদ", "রিজেক্ট", "reject", "পছন্দ হয়নি", "ডিলিট", "delete"},
     "cancel": {"থামাও", "থামো", "বন্ধ করো", "বাতিল", "বাতিল করো", "cancel", "stop"},
-    "status": {"কী অবস্থা", "কি অবস্থা", "কতদূর", "কত দূর", "status", "হয়েছে", "হলো"},
+    "status": {"কী অবস্থা", "কি অবস্থা", "কতদূর", "কত দূর", "status", "হয়েছে", "হলো",
+               # wanting it faster is a question about progress, never text for the post
+               "তাড়াতাড়ি", "তাড়াতাড়ি করো", "তারাতারি", "তারাতারি করো", "জলদি", "জলদি করো", "দ্রুত করো",
+               "কতক্ষণ", "আর কতক্ষণ", "কতক্ষণ লাগবে", "এত দেরি কেন", "hurry", "hurry up", "faster"},
     "help": {"সাহায্য", "help", "কী কী পারো", "কি কি পারো", "কী করতে পারো", "কি করতে পারো"},
+    # two more options of the post: the other designs, each on a new picture
+    "variants": {"আরও সুন্দর করো", "আরো সুন্দর করো", "সুন্দর করো", "আরও সুন্দর", "আরও সুন্দর করে তৈরি করো",
+                 "আরও সুন্দর করে বানাও", "আরো সুন্দর করে বানাও", "কয়েকটা অপশন দাও", "অপশন দাও", "আরও অপশন দাও",
+                 "আরও অপশন", "বিকল্প দাও", "বিকল্প দেখাও", "আরও বিকল্প দাও", "অন্যভাবে দেখাও", "অন্যভাবে বানাও",
+                 "অন্য রকম করো", "more options", "options", "variations", "show options", "make it better"},
+    "new_design": {"ডিজাইন বদলাও", "ডিজাইনটা বদলাও", "ডিজাইন পাল্টাও", "অন্য ডিজাইন", "অন্য ডিজাইন দাও",
+                   "নতুন ডিজাইন", "নতুন ডিজাইন দাও", "ডিজাইন চেঞ্জ করো", "লেআউট বদলাও", "change design",
+                   "another design", "new design", "change layout", "different design"},
 }
+DESIGN_WORDS = ("ডিজাইন", "design", "লেআউট", "layout", "স্টাইল", "style", "টেমপ্লেট", "template")
+CAROUSEL_WORDS = ("ক্যারোসেল", "ক্যারুসেল", "carousel", "স্লাইড", "slide")
+OFF_WORDS = {"বাদ", "না", "লাগবে না", "চাই না", "remove", "without", "no", "off"}
 FILLER = {"টা", "টি", "টাকে", "টাও", "এটা", "এইটা", "এটাও", "এটাকে", "পোস্ট", "পোস্টটা", "পোস্টটি", "নম্বর", "নম্বরটা",
           "নং", "নাম্বার", "নাম্বারটা", "সব", "সবগুলো", "সবগুলা", "সবই", "সবকটা", "all", "this", "it", "the", "post",
-          "number", "no", "please", "প্লিজ", "একটু"}
+          "number", "no", "please", "প্লিজ", "একটু",
+          # "২ নম্বরটার ছবি বদলাও": the possessive forms
+          "নম্বরটার", "নম্বরের", "নাম্বারটার", "নাম্বারের", "টার", "এটার", "এইটার", "পোস্টটার", "পোস্টের"}
 ALL_WORDS = {"সব", "সবগুলো", "সবগুলা", "সবই", "সবকটা", "all"}
+
+_nfc = lambda w: unicodedata.normalize("NFC", w)  # noqa: E731  input is NFC-normalized; so are the word lists
+RULES = {a: {_nfc(p) for p in ps} for a, ps in RULES.items()}
+ORDINALS = {_nfc(k): v for k, v in ORDINALS.items()}
+FILLER, ALL_WORDS = {_nfc(w) for w in FILLER}, {_nfc(w) for w in ALL_WORDS}
 
 HELP = ("আমাকে এক লাইনে বলুন, যেমন:\n"
         "• \"সোনারগাঁও ইউনিভার্সিটির ভর্তির ২টা পোস্ট বানাও\"\n"
         "• \"রহিম বেকারির নতুন কেকের পোস্ট, ফোন 01712-345678\"\n"
         "• \"ঈদের শুভেচ্ছা পোস্ট বানাও\" (ব্র্যান্ড ছাড়া)\n"
+        "• \"৪ স্লাইডের ক্যারোসেল বানাও\" · \"স্টোরিসহ\" · \"বোল্ড ডিজাইনে\"\n"
         "• \"হেডলাইন ছোট করো\" · \"ছবি বদলাও\" · \"সেভ করো\" · \"২ নম্বরটা বাদ দাও\"\n"
+        "• \"আরও সুন্দর করো\" (আরও ২টা বিকল্প) · \"ডিজাইন বদলাও\" · \"স্টোরি সাইজও দাও\"\n"
         "• \"রহিম বেকারির রং লাল করো\" · লোগো দিতে 📎 চাপুন")
 
 PRIVACY_REPLY = {
@@ -71,6 +95,7 @@ SHAPE = """JSON SHAPE:
  "objective": "" | "awareness" | "engagement" | "leads" | "sales" | "event_signups",
  "platforms": [ "facebook" | "instagram" | "linkedin" ], "language": "" | "bn" | "en" | "both", "count": 0,
  "picture": "" | "ai" | "template", "facts": [ "..." ],
+ "design": "" | "classic" | "bold" | "split", "carousel": 0, "story": false,
  "edit": {"headline": "", "subline": "", "cta": "", "caption": ""},
  "brand_changes": {"name": "", "primary": "", "secondary": "", "accent": "", "footer": "", "add_facts": [],
                    "tone": "", "audience": "", "description": "",
@@ -84,7 +109,8 @@ SCHEMA = {
         "topic": {"type": "string"}, "message": {"type": "string"}, "cta": {"type": "string"},
         "audience": {"type": "string"}, "tone": {"type": "string"}, "objective": {"type": "string"},
         "platforms": {"type": "array", "items": {"type": "string"}}, "language": {"type": "string"},
-        "count": {"type": "integer"}, "picture": {"type": "string"},
+        "count": {"type": "integer"}, "picture": {"type": "string"}, "design": {"type": "string"},
+        "carousel": {"type": "integer"}, "story": {"type": "boolean"},
         "facts": {"type": "array", "items": {"type": "string"}},
         "edit": {"type": "object", "properties": {k: {"type": "string"} for k in ("headline", "subline", "cta", "caption")}},
         "brand_changes": {"type": "object"}, "reply": {"type": "string"},
@@ -121,12 +147,15 @@ class Intent(BaseModel):
     language: str = ""
     count: int = 0
     picture: str = ""
+    design: str = ""
+    carousel: int = 0
+    story: bool = False
     facts: list[str] = Field(default_factory=list)
     edit: Edit = Field(default_factory=Edit)
     brand_changes: dict = Field(default_factory=dict)
     reply: str = ""
 
-    @field_validator("count", mode="before")
+    @field_validator("count", "carousel", mode="before")
     @classmethod
     def _count(cls, v):
         try:
@@ -146,8 +175,13 @@ class Intent(BaseModel):
             return [v] if v.strip() else []
         return [str(x) for x in v or [] if str(x).strip()]
 
+    @field_validator("story", mode="before")
+    @classmethod
+    def _flag(cls, v):
+        return str(v).strip().casefold() in ("true", "1", "yes") if not isinstance(v, bool) else v
+
     @field_validator("brand", "topic", "message", "cta", "audience", "tone", "objective", "language", "picture",
-                     "reply", mode="before")
+                     "design", "reply", mode="before")
     @classmethod
     def _text(cls, v):
         return "" if v is None else str(v).strip()
@@ -186,7 +220,7 @@ def match_rule(text: str) -> tuple[str, str] | None:
     target = ""
     rest = []
     for w in words:
-        m = re.fullmatch(r"(\d+)(?:টা|টি|নং|নম্বর|নম্বরটা|নাম্বার|নাম্বারটা)?", w)
+        m = re.fullmatch(r"(\d+)(?:টা|টি|টার|নং|নম্বর|নম্বরটা|নম্বরটার|নম্বরের|নাম্বার|নাম্বারটা)?", w)
         if m:
             target = m.group(1)
         elif w in ORDINALS:
@@ -200,6 +234,40 @@ def match_rule(text: str) -> tuple[str, str] | None:
         if phrase in phrases:
             return action, target
     return None
+
+
+def _new_post_wanted(words: list[str]) -> bool:
+    t = " ".join(words)
+    return any(w.startswith(("বানা", "make", "create")) for w in words) and ("পোস্ট" in t or "post" in t)
+
+
+def match_design(text: str) -> str | None:
+    """The design a short command names ("বোল্ড ডিজাইনে দাও"), or None."""
+    words = _words(text)
+    if not words or len(words) > 6 or _new_post_wanted(words):
+        return None
+    t = " ".join(words)
+    return templates.find(t) if any(w in t for w in DESIGN_WORDS) else None
+
+
+def wants_story(text: str) -> bool:
+    t = " ".join(_words(text))
+    return "স্টোরি" in t or re.search(r"\bstor(?:y|ies)\b", t) is not None
+
+
+def match_story(text: str) -> bool | None:
+    """True/False when a short command adds or drops the Story size ("স্টোরি সাইজও দাও"), else None."""
+    words = _words(text)
+    if not words or len(words) > 6 or _new_post_wanted(words) or not wants_story(text):
+        return None
+    return _story_on(text)
+
+
+def _story_on(text: str) -> bool:
+    """A Story command adds the size unless it says to drop it ("স্টোরি সাইজ বাদ দাও", "story না")."""
+    words = _words(text)
+    t = " ".join(words)
+    return not (OFF_WORDS & set(words) or any(o in t for o in OFF_WORDS if " " in o))
 
 
 ONLINE_WORDS = ("অনলাইন", "online", "ক্লাউড", "cloud", "ইন্টারনেট", "internet")
@@ -243,8 +311,9 @@ def _set_privacy(conn, focus: Focus, text: str, policy: str) -> dict:
 # --- targets ----------------------------------------------------------------------------------------------------
 
 def _posts(conn, job_id: str) -> list[dict]:
+    """The job's posts in the order the Studio shows and numbers them (a post's alternatives right after it)."""
     return [dict(r) for r in conn.execute(
-        "SELECT id, status, spec FROM deliverable WHERE job_id=? AND status!='cancelled' ORDER BY rowid", (job_id,))]
+        "SELECT id, status, spec FROM deliverable WHERE job_id=? ORDER BY id", (job_id,))]
 
 
 def _job_of(conn, focus: Focus) -> Optional[str]:
@@ -286,17 +355,22 @@ def _approve(conn, focus: Focus, target: str) -> dict:
     dids, question = _targets(conn, focus, target, wanted=("pending_review",))
     if not dids:
         return _reply("ask", question)
-    done, problems = [], []
+    done, problems, aside = [], [], []
     for did in dids:
         try:
-            approve(did, Review(), conn)
+            if conn.execute("SELECT status FROM deliverable WHERE id=?", (did,)).fetchone()[0] != "pending_review" \
+                    and did in aside:
+                continue  # set aside a moment ago because another option of the same post was saved
+            aside += approve(did, Review(), conn).get("set_aside", [])
             done.append(did)
         except HTTPException as e:
             problems.append(_detail(e))
     if done and not problems:
         n = len(done)
         text = "সেভ হয়েছে, লাইব্রেরিতে পাবেন।" if n == 1 else f"{_bn(n)}টা পোস্ট সেভ হয়েছে, লাইব্রেরিতে পাবেন।"
-        return _reply("approve", text, deliverable_id=done[0] if n == 1 else None)
+        if aside:
+            text += f" বাকি {_bn(len(aside))}টা বিকল্প সরিয়ে রাখলাম।"
+        return _reply("approve", text, job_id=_job_of(conn, focus), deliverable_id=done[0] if n == 1 else None)
     hint = (" লেখা ঠিক করতে বলুন (যেমন \"হেডলাইন ছোট করো\") বা \"ছবি বদলাও\"; জোর করে রাখতে চাইলে বিস্তারিত পেজ থেকে কারণ লিখে অনুমোদন দিন।"
             if any("blocking" in p.lower() for p in problems) else "")
     saved = f"{_bn(len(done))}টা সেভ হয়েছে। " if done else ""
@@ -313,7 +387,8 @@ def _reject(conn, focus: Focus, target: str) -> dict:
             reject(did, Review(), conn)
         except HTTPException as e:
             return _reply("ask", f"বাদ দেওয়া গেল না: {_detail(e)}")
-    return _reply("reject", "বাদ দিলাম।" if len(dids) == 1 else f"{_bn(len(dids))}টা পোস্ট বাদ দিলাম।")
+    return _reply("reject", "বাদ দিলাম।" if len(dids) == 1 else f"{_bn(len(dids))}টা পোস্ট বাদ দিলাম।",
+                  job_id=_job_of(conn, focus))
 
 
 def _new_picture(conn, focus: Focus, target: str) -> dict:
@@ -328,6 +403,81 @@ def _new_picture(conn, focus: Focus, target: str) -> dict:
             return _reply("ask", f"নতুন ছবি শুরু করা গেল না: {_detail(e)}")
     return _reply("new_picture", "নতুন ছবি বানাচ্ছি, কয়েক সেকেন্ড লাগবে।", job_id=_job_of(conn, focus),
                   deliverable_id=dids[0] if len(dids) == 1 else None)
+
+
+def _variants(conn, focus: Focus, target: str) -> dict:
+    from harness.api.routes_deliverables import Variants, variants
+    dids, question = _targets(conn, focus, target)
+    if not dids:
+        return _reply("ask", question)
+    if len(dids) > 1:
+        return _reply("ask", "একবারে একটা পোস্টের বিকল্প বানানো যায়; কোন নম্বরটা?")
+    try:
+        new = variants(dids[0], Variants(), conn)["deliverable_ids"]
+    except HTTPException as e:
+        return _reply("ask", f"বিকল্প বানানো গেল না: {_detail(e)}")
+    job_id = _job_of(conn, focus)
+    order = [p["id"] for p in _posts(conn, job_id)]
+    numbers = " আর ".join(_bn(order.index(d) + 1) for d in new if d in order)
+    return _reply("variants", f"আরও {_bn(len(new))}টা বিকল্প বানাচ্ছি: একই লেখা, অন্য ডিজাইন আর নতুন ছবি "
+                              f"({numbers} নম্বর)। পছন্দেরটা সেভ করুন (যেমন \"{_bn(order.index(new[0]) + 1)} নম্বরটা সেভ করো\"), "
+                              "বাকিগুলো সরিয়ে রাখব।", job_id=job_id, deliverable_id=dids[0])
+
+
+def _design_of(conn, did: str) -> str:
+    from harness.tools.image import design_of
+    return design_of(conn, did)
+
+
+def _new_design(conn, focus: Focus, intent: Intent) -> dict:
+    from harness.api.routes_deliverables import Edit as EditBody, edit
+    named = (intent.design if intent.design in templates.available() else templates.find(intent.design)) \
+        if intent.design else None
+    dids, question = _targets(conn, focus, intent.target)
+    if not dids:
+        return _reply("ask", question)
+    changed = []
+    for did in dids:
+        current = _design_of(conn, did)
+        wanted = named or templates.next_after(current)
+        if wanted == current:
+            continue
+        try:
+            edit(did, EditBody(template_id=wanted), conn)
+        except HTTPException as e:
+            return _reply("ask", f"ডিজাইন বদলানো গেল না: {_detail(e)}")
+        changed.append((did, wanted))
+    if not changed:
+        return _reply("new_design", f"এটা এখনই {templates.display_name(named)} ডিজাইনে আছে। অন্য ডিজাইন চাইলে "
+                                    "বলুন \"ডিজাইন বদলাও\"।", job_id=_job_of(conn, focus))
+    name = templates.display_name(changed[0][1])
+    text = (f"ডিজাইন বদলে {name} করছি, ছবি একই থাকবে…" if len(changed) == 1
+            else f"{_bn(len(changed))}টা পোস্টের ডিজাইন বদলাচ্ছি, ছবি একই থাকবে…")
+    return _reply("new_design", text, job_id=_job_of(conn, focus),
+                  deliverable_id=changed[0][0] if len(changed) == 1 else None)
+
+
+def _story(conn, focus: Focus, intent: Intent) -> dict:
+    from harness.api.routes_deliverables import Edit as EditBody, edit
+    dids, question = _targets(conn, focus, intent.target)
+    if not dids:
+        return _reply("ask", question)
+    changed = []
+    for did in dids:
+        if bool(json.loads(conn.execute("SELECT spec FROM deliverable WHERE id=?", (did,)).fetchone()[0]).get("story")) \
+                == intent.story:
+            continue
+        try:
+            edit(did, EditBody(story=intent.story), conn)
+        except HTTPException as e:
+            return _reply("ask", f"স্টোরি সাইজ বদলানো গেল না: {_detail(e)}")
+        changed.append(did)
+    job_id = _job_of(conn, focus)
+    if not changed:
+        return _reply("story", "স্টোরি সাইজ আগেই আছে।" if intent.story else "স্টোরি সাইজ এমনিতেই নেই।", job_id=job_id)
+    text = ("স্টোরি সাইজও (১০৮০×১৯২০) বানাচ্ছি, ছবি একই থাকবে…" if intent.story
+            else "স্টোরি সাইজ বাদ দিয়ে আবার বানাচ্ছি…")
+    return _reply("story", text, job_id=job_id, deliverable_id=changed[0] if len(changed) == 1 else None)
 
 
 def _edit(conn, focus: Focus, intent: Intent) -> dict:
@@ -444,6 +594,14 @@ def _make_posts(conn, focus: Focus, intent: Intent, text: str, command_id: Optio
     if not created and intent.facts and brand.id != profile.GENERAL_ID:
         brand = profile.update_simple(conn, brand.id, {"add_facts": intent.facts})  # the user just stated them
     language = intent.language if intent.language in ("bn", "en", "both") else "bn"
+    t = " ".join(_words(text))
+    carousel = 0
+    if intent.carousel >= 2 or any(w in t for w in CAROUSEL_WORDS):
+        m = re.search(r"(\d+)\s*(?:টা|টি)?\s*(?:স্লাইড|slide)", t)
+        carousel = min(max(int(m.group(1)) if m else (intent.carousel if intent.carousel >= 2 else 3), 2), 5)
+    story = intent.story or wants_story(text)
+    design = (templates.find(intent.design) if intent.design else None) or \
+        (templates.find(t) if any(w in t for w in DESIGN_WORDS) else None) or ""
     message = (intent.message or intent.topic or text).strip()
     missing = [f for f in intent.facts if f not in message]
     if missing:
@@ -458,7 +616,8 @@ def _make_posts(conn, focus: Focus, intent: Intent, text: str, command_id: Optio
             language=language, tone=intent.tone or None, message=message[:500],
             cta=(intent.cta or ("Learn more" if language == "en" else "বিস্তারিত জানুন"))[:120],
             visual_source="template_only" if intent.picture == "template" else "ai_scene",
-            post_count=min(max(intent.count or 1, 1), 3))
+            post_count=1 if carousel else min(max(intent.count or 1, 1), 3),
+            carousel=carousel, story=story, template_id=design)
     except ValidationError as e:
         return _reply("ask", "পোস্টের তথ্য বুঝতে পারিনি (" + "; ".join(x["msg"] for x in e.errors()[:2]) + ")। একটু খুলে বলবেন?")
     try:
@@ -476,7 +635,11 @@ def _make_posts(conn, focus: Focus, intent: Intent, text: str, command_id: Optio
     name = brand.identity.brand_name
     n = brief.post_count * (2 if language == "both" else 1)
     lead = f"নতুন ব্র্যান্ড \"{name}\" বানালাম (রং, লোগো পরে বলে বদলানো যাবে)। " if created else ""
-    what = f"{name}-এর জন্য {_bn(n)}টা পোস্ট বানাচ্ছি…" if name else f"ব্র্যান্ড ছাড়া {_bn(n)}টা পোস্ট বানাচ্ছি…"
+    thing = (f"{_bn(carousel)} স্লাইডের ক্যারোসেল" + (" (বাংলা ও ইংরেজি)" if language == "both" else "")
+             if carousel else f"{_bn(n)}টা পোস্ট")
+    notes = [*(["স্টোরি সাইজসহ"] if story else []), *([f"{templates.display_name(design)} ডিজাইনে"] if design else [])]
+    thing += f" ({', '.join(notes)})" if notes else ""
+    what = f"{name}-এর জন্য {thing} বানাচ্ছি…" if name else f"ব্র্যান্ড ছাড়া {thing} বানাচ্ছি…"
     return _reply("make_posts", lead + what, job_id=job_id, brand_id=brand.id, brand_name=name)
 
 
@@ -495,7 +658,9 @@ def _context_text(conn, focus: Focus) -> str:
         lines.append(f"POSTS IN FOCUS: {len(posts)}")
         for i, p in enumerate(posts, 1):
             spec = json.loads(p["spec"] or "{}")
-            lines.append(f"  {i}. {spec.get('headline', '')}")
+            extra = [templates.display_name(_design_of(conn, p["id"])), p["status"],
+                     *(["alternative"] if spec.get("variant_of") else [])]
+            lines.append(f"  {i}. {spec.get('headline', '')} ({', '.join(extra)})")
         dids, _ = _targets(conn, focus, "")
         if dids:
             spec = json.loads(conn.execute("SELECT spec FROM deliverable WHERE id=?", (dids[0],)).fetchone()[0] or "{}")
@@ -531,8 +696,12 @@ def handle(conn, text: str, focus: Focus, gateway, cm: ContextManager, command_i
     policy = match_privacy(text)
     if policy:
         return _set_privacy(conn, focus, text, policy)
-    rule = match_rule(text)
-    if rule:
+    story, design, rule = match_story(text), match_design(text), match_rule(text)
+    if story is not None:
+        intent = Intent(action="story", story=story)
+    elif design:
+        intent = Intent(action="new_design", design=design)
+    elif rule:
         action, target = rule
         intent = Intent(action=action, target=target)
     else:
@@ -555,6 +724,12 @@ def handle(conn, text: str, focus: Focus, gateway, cm: ContextManager, command_i
         return _new_picture(conn, focus, intent.target)
     if a == "edit_text":
         return _edit(conn, focus, intent)
+    if a == "variants":
+        return _variants(conn, focus, intent.target)
+    if a == "new_design":
+        return _new_design(conn, focus, intent)
+    if a == "story":
+        return _story(conn, focus, intent.model_copy(update={"story": _story_on(text)}))
     if a == "cancel":
         return _cancel(conn, focus)
     if a == "status":

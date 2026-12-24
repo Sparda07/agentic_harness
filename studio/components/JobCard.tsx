@@ -7,7 +7,8 @@ import { API, api, errorText, fileUrl, type Deliverable, type DeliverableSummary
 import { CHECK, DELIVERABLE_STATUS, JOB_STATUS } from "@/lib/labels";
 
 const EVENTS = ["job_created", "task_started", "task_succeeded", "task_failed", "task_waiting", "deliverable_ready",
-  "deliverable_regenerating", "deliverable_edited", "deliverable_approved", "deliverable_rejected", "job_completed"];
+  "deliverable_regenerating", "deliverable_edited", "deliverable_approved", "deliverable_rejected", "deliverables_added",
+  "job_completed"];
 const BN = (n: number) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
 
 function Post({ d, n, selected, onSelect, onChanged }: {
@@ -24,7 +25,11 @@ function Post({ d, n, selected, onSelect, onChanged }: {
     setSeen(key);
     reload();
   }
-  const img = [...d.assets].sort((a, b) => b.height - a.height)[0];
+  // The feed size (1080x1350) when there is one; the Story file is a download, not the preview.
+  const img = [...d.assets].sort((a, b) => Number(b.height / b.width <= 1.5) - Number(a.height / a.width <= 1.5)
+    || b.height - a.height)[0];
+  const tags = [d.design_name, d.slides ? `স্লাইড ${BN(d.slide)}/${BN(d.slides)}` : "", d.story ? "স্টোরিসহ" : "",
+    d.variant_of ? "বিকল্প" : ""].filter(Boolean);
   const blocking = (full?.qc_report?.checks ?? []).filter((c) => c.severity === "blocking" && c.passed === false);
 
   async function act(path: string, body: unknown = {}) {
@@ -70,6 +75,11 @@ function Post({ d, n, selected, onSelect, onChanged }: {
           <p className="text-sm font-semibold leading-snug">{d.headline || "…"}</p>
           <Badge status={d.status} label={DELIVERABLE_STATUS[d.status] ?? d.status} />
         </div>
+        {tags.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {tags.map((t) => <span key={t} className="rounded-full bg-paper px-2 py-0.5 text-[11px] font-medium text-muted">{t}</span>)}
+          </div>
+        )}
         {blocking.length > 0 && (
           <p className="text-xs text-red-700">সমস্যা: {blocking.map((c) => CHECK[c.name] ?? c.name).join(", ")}</p>
         )}

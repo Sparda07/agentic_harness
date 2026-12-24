@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from harness.api.deps import get_conn
 from harness.brand import profile
+from harness.brand.palette import colors_from_logo
 from harness.models import BrandProfile
 
 router = APIRouter(tags=["brands"])
@@ -58,7 +59,8 @@ async def upload_logo(brand_id: str, request: Request, conn=Depends(get_conn)):
     from PIL import Image, UnidentifiedImageError
 
     from harness import filestore
-    if profile.get(conn, brand_id) is None:
+    brand = profile.get(conn, brand_id)
+    if brand is None:
         raise HTTPException(404, "brand not found")
     body = await request.body()
     if len(body) > 5 * 2**20:
@@ -76,5 +78,11 @@ async def upload_logo(brand_id: str, request: Request, conn=Depends(get_conn)):
     out = io.BytesIO()
     logo.save(out, "PNG")
     filestore.write_atomic(folder / "logo.png", out.getvalue())
-    saved = profile.update_simple(conn, brand_id, {"logo": f"brands/{brand_id}/logo/logo.png"})
-    return {"brand_id": brand_id, "logo": saved.visual.logo_light, "profile_version": saved.profile_version}
+    changes: dict = {"logo": f"brands/{brand_id}/logo/logo.png"}
+    # A brand still on its starting colours takes them from its logo; colours someone chose are kept.
+    colours = colors_from_logo(logo) if profile.has_starting_colours(brand) else None
+    if colours:
+        changes.update(colours)
+    saved = profile.update_simple(conn, brand_id, changes)
+    return {"brand_id": brand_id, "logo": saved.visual.logo_light, "profile_version": saved.profile_version,
+            "colors_from_logo": colours}

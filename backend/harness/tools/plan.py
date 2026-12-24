@@ -52,12 +52,34 @@ def skeletons(brief: CampaignBrief) -> list[dict]:
     limits = settings.load_yaml("platform_limits.yaml").get("platforms", {})
     first = brief.platforms[0]
     size = (limits.get(first, {}).get("sizes") or ["1080x1350"])[0]
+    extra = {**({"story": True} if brief.story else {}), **({"template_id": brief.template_id} if brief.template_id else {})}
+    base = {"platform": first, "platforms": list(brief.platforms), "size": size, "visual_source": brief.visual_source}
     out = []
+    if brief.carousel:  # one carousel per language, its slides in order
+        for lang in brief.languages():
+            for k in range(1, brief.carousel + 1):
+                out.append({"id": f"slide{k}_{lang}", **base, "language": lang, "slide": k, "slides": brief.carousel,
+                            **extra})
+        return out
     for n in range(1, brief.post_count + 1):
         for lang in brief.languages():
-            out.append({"id": f"post{n}_{lang}", "platform": first, "platforms": list(brief.platforms),
-                        "size": size, "language": lang, "visual_source": brief.visual_source})
+            out.append({"id": f"post{n}_{lang}", **base, "language": lang, **extra})
     return out
+
+
+def slide_part(sk: dict, earlier: list[str]) -> str:
+    """What a carousel slide is for, so the slides tell one story without repeating each other."""
+    k, n = sk.get("slide") or 0, sk.get("slides") or 0
+    if not (k and n):
+        return ""
+    if k == 1:
+        part = "the hook that makes people swipe. Write the caption and hashtags for the whole carousel here"
+    elif k == n:
+        part = "the call to action. Leave caption and hashtags empty"
+    else:
+        part = f"one key point of the message (point {k - 1} of {n - 2}). Leave caption and hashtags empty"
+    said = (" Earlier slides said: " + " | ".join(earlier) + ". Use a new headline and a new subline.") if earlier else ""
+    return f"\nCAROUSEL: this is slide {k} of {n}: {part}.{said}"
 
 
 def _rules_text(snapshot: dict) -> str:
@@ -158,6 +180,9 @@ def _upstream(ctx: TaskContext, task_type: str) -> dict:
 
 def _merge(skeleton: dict, answer: dict) -> ImageDeliverableSpec:
     data = {k: answer.get(k) for k in COPY_KEYS if answer.get(k) is not None}
+    if (skeleton.get("slide") or 0) > 1:  # a carousel has one caption, on its first slide
+        data.pop("caption", None)
+        data.pop("hashtags", None)
     if isinstance(data.get("hashtags"), str):
         data["hashtags"] = data["hashtags"].split()
     return ImageDeliverableSpec.model_validate({**data, **skeleton})
@@ -174,7 +199,9 @@ def plan_details(ctx: TaskContext, input: dict) -> dict:
     for sk in input["skeletons"]:
         task_slice = (f"CONCEPT: {concept.title} — {concept.hook} — {concept.idea}\n"
                       f"DELIVERABLE: {json.dumps(sk, ensure_ascii=False)}\n"
-                      f"Write headline, subline, cta and caption in {LANGUAGE_NAMES[sk['language']]}.")
+                      f"Write headline, subline, cta and caption in {LANGUAGE_NAMES[sk['language']]}."
+                      + slide_part(sk, [" / ".join(t for t in (x.headline, x.subline) if t)
+                                        for x in specs if x.slides and x.language == sk["language"]]))
         parts = _parts(ctx, brief, COPY_SHAPE, task_slice)
         answer = _ask(ctx, "planner_details_v1", parts, COPY_SCHEMA, suffix=f"_{sk['id']}")
         spec = None
@@ -231,6 +258,7 @@ def build_fallback_plan(brief: CampaignBrief, sks: list[dict]) -> ContentPlan:
     concept = Concept(title=brief.product[:100], hook=brief.message[:180], idea=brief.message[:280])
     deliverables = [ImageDeliverableSpec.model_validate({
         **sk, "visual_source": "template_only", "headline": brief.message, "subline": "",
-        "cta": brief.cta, "caption": brief.message, "hashtags": [], "image_prompt": "", "negative_prompt": ""})
+        "cta": brief.cta, "caption": brief.message if (sk.get("slide") or 0) <= 1 else "", "hashtags": [],
+        "image_prompt": "", "negative_prompt": ""})
         for sk in sks]
     return ContentPlan(concept=concept, deliverables=deliverables)
